@@ -1,0 +1,21 @@
+{
+  "appId": "com.sankalp.tracker",
+  "appName": "Sankalp",
+  "webDir": "www",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "allowNavigation": []
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_sankalp",
+      "iconColor": "#F6D275",
+      "sound": "study_done.wav"
+    }
+  }
+}

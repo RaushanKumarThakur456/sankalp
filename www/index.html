@@ -1,0 +1,3117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta name="theme-color" content="#080706" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sankalp" />
+  <title>Sankalp — Daily Pomodoro, Sleep &amp; Video Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet" />
+  <script src="./firebase-config.js"></script>
+  <style>
+    :root {
+      --bg-deep: #070606;
+      --glass-bg: rgba(255, 255, 255, 0.055);
+      --glass-bg-strong: rgba(255, 255, 255, 0.09);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-border-bright: rgba(255, 255, 255, 0.24);
+      --text-main: #f6f2eb;
+      --text-muted: rgba(246, 242, 235, 0.64);
+      --text-dim: rgba(246, 242, 235, 0.38);
+
+      --accent-today: #f6c453;
+      --accent-today-glow: rgba(246, 196, 83, 0.38);
+      --accent-weekly: #2dd4bf;
+      --accent-weekly-glow: rgba(45, 212, 191, 0.34);
+      --accent-monthly: #818cf8;
+      --accent-monthly-glow: rgba(129, 140, 248, 0.34);
+      --accent-yearly: #fb7185;
+      --accent-yearly-glow: rgba(251, 113, 133, 0.34);
+
+      --tier-green-bg: rgba(16, 185, 129, 0.24);
+      --tier-green-border: rgba(52, 211, 153, 0.72);
+      --tier-green-text: #6ee7b7;
+
+      --tier-yellow-bg: rgba(245, 197, 24, 0.22);
+      --tier-yellow-border: rgba(250, 204, 21, 0.72);
+      --tier-yellow-text: #fde047;
+
+      --tier-choc-bg: rgba(168, 112, 74, 0.34);
+      --tier-choc-border: rgba(205, 148, 106, 0.72);
+      --tier-choc-text: #e6b898;
+
+      --tier-black-bg: rgba(4, 4, 6, 0.92);
+      --tier-black-border: rgba(95, 92, 90, 0.45);
+
+      --tier-red-bg: rgba(239, 68, 68, 0.20);
+      --tier-red-border: rgba(248, 113, 113, 0.68);
+      --tier-red-text: #fca5a5;
+
+      --sleep-good-dot: #22d3ee;
+      --sleep-bad-red: #ef4444;
+      --sleep-bad-black: #09090b;
+
+      --radius-lg: 22px;
+      --dock-height-mobile: 78px;
+      --dock-height-desktop: 74px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; min-height: 100%; background: var(--bg-deep); color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden; -webkit-font-smoothing: antialiased;
+    }
+
+    .ambient-bg {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+      background: radial-gradient(circle at 50% 0%, #17120c 0%, #090808 55%, #050506 100%);
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.23;
+      will-change: transform; animation: orbFloat 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 340px; height: 340px; top: -90px; left: -70px; background: radial-gradient(circle, #f6c453 0%, transparent 70%); }
+    .orb-2 { width: 380px; height: 380px; bottom: 8%; right: -100px; background: radial-gradient(circle, #6366f1 0%, transparent 70%); animation-duration: 22s; animation-delay: -5s; }
+    .orb-3 { width: 300px; height: 300px; top: 42%; left: 45%; background: radial-gradient(circle, #14b8a6 0%, transparent 70%); opacity: 0.14; animation-duration: 25s; animation-delay: -9s; }
+    @keyframes orbFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(28px, -24px, 0) scale(1.08); }
+      100% { transform: translate3d(-24px, 32px, 0) scale(0.95); }
+    }
+
+    /* UNSKIPPABLE CINEMATIC INTRO OVERLAY (MOBILE WEBVIEW SAFE) */
+    #introOverlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(ellipse at 50% 48%, #221608 0%, #0d0905 52%, #040302 100%);
+      display: flex; align-items: center; justify-content: center; padding: 28px;
+      overflow: hidden; user-select: none; touch-action: none;
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+    #introOverlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #emberCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .intro-aura {
+      position: absolute; width: min(84vw, 520px); height: min(84vw, 520px); border-radius: 50%;
+      background: radial-gradient(circle, rgba(246, 196, 83, 0.20) 0%, rgba(212, 140, 40, 0.06) 45%, transparent 72%);
+      animation: introBreathe 4.2s ease-in-out infinite alternate; pointer-events: none;
+    }
+    @keyframes introBreathe { from { transform: scale(0.94); opacity: 0.72; } to { transform: scale(1.08); opacity: 1; } }
+    .intro-stage {
+      position: relative; z-index: 2; max-width: 720px; width: 100%;
+      text-align: center; padding: 24px 12px; animation: cameraPush 5.5s ease-out forwards;
+    }
+    @keyframes cameraPush { from { transform: scale(0.96); } to { transform: scale(1.03); } }
+    .intro-divider {
+      width: 0; height: 1.5px; margin: 0 auto;
+      background: linear-gradient(90deg, transparent, #f6d275, #fff3d1, #f6d275, transparent);
+      box-shadow: 0 0 12px rgba(246, 210, 117, 0.75);
+      opacity: 0; animation: dividerExpand 1.2s ease forwards 0.2s;
+    }
+    .intro-divider.top { margin-bottom: 26px; }
+    .intro-divider.bottom { margin-top: 26px; animation-delay: 0.45s; }
+    @keyframes dividerExpand { 0% { width: 0; opacity: 0; } 100% { width: min(72%, 280px); opacity: 0.95; } }
+    .intro-quote-lines { display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; min-height: 120px; }
+    .intro-line-en {
+      font-family: 'Cinzel', Georgia, serif; font-size: clamp(1.25rem, 4.4vw, 2.05rem); font-weight: 700; letter-spacing: 0.06em;
+      color: #F6D275; text-shadow: 0 0 14px rgba(246, 210, 117, 0.65), 0 0 32px rgba(217, 145, 38, 0.35), 0 2px 6px rgba(0, 0, 0, 0.9);
+      opacity: 0; transform: translateY(18px); animation: lineReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .intro-line-hi {
+      font-family: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Kohinoor Devanagari', sans-serif;
+      font-size: clamp(1.38rem, 5.1vw, 2.35rem); font-weight: 600; line-height: 1.55;
+      color: #FFF3D1; text-shadow: 0 0 16px rgba(246, 210, 117, 0.68), 0 0 36px rgba(212, 140, 38, 0.40), 0 2px 8px rgba(0, 0, 0, 0.92);
+      opacity: 0; transform: translateY(18px); animation: lineReveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes lineReveal { 0% { opacity: 0; transform: translateY(18px) scale(0.98); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .intro-progress-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.08); }
+    .intro-progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #b88424, #f6d275, #fff3d1); box-shadow: 0 0 12px rgba(246, 210, 117, 0.9); }
+
+    /* APP SHELL & LIVING FLOATING GLASS DOCK */
+    #appShell { position: relative; z-index: 1; min-height: 100vh; max-width: 1120px; margin: 0 auto; padding: 18px 16px calc(var(--dock-height-mobile) + 32px); }
+    @media (min-width: 860px) { #appShell { padding: calc(var(--dock-height-desktop) + 28px) 28px 48px; } }
+
+    .glass-dock-wrap { position: fixed; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 100; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+    @media (min-width: 860px) { .glass-dock-wrap { top: 14px; bottom: auto; } }
+    .glass-dock {
+      pointer-events: auto; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      width: 100%; max-width: 560px; padding: 7px; border-radius: 24px;
+      background: rgba(18, 16, 15, 0.74); backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14); overflow: hidden;
+    }
+    .glass-dock::after {
+      content: ""; position: absolute; top: 0; left: -60%; width: 45%; height: 100%;
+      background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.08) 50%, transparent 80%);
+      pointer-events: none; animation: dockShimmer 6.5s ease-in-out infinite;
+    }
+    @keyframes dockShimmer { 0%, 60% { left: -60%; } 100% { left: 135%; } }
+
+    .dock-btn {
+      position: relative; border: 1px solid transparent; background: rgba(255, 255, 255, 0.025);
+      color: var(--text-muted); border-radius: 17px; padding: 10px 6px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font-family: inherit; font-size: 0.74rem; font-weight: 600;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.28s ease, border-color 0.28s ease, color 0.28s ease, box-shadow 0.28s ease;
+    }
+    @media (min-width: 860px) { .dock-btn { flex-direction: row; gap: 8px; padding: 11px 14px; font-size: 0.84rem; } }
+    .dock-btn:active { transform: scale(0.92); }
+    .dock-btn svg { width: 18px; height: 18px; stroke-width: 2; }
+    .dock-dot { width: 5px; height: 5px; border-radius: 50%; position: absolute; top: 7px; right: 10px; opacity: 0; transition: opacity 0.25s ease; }
+    .dock-btn.active { color: #fff; transform: translateY(-1px); }
+    .dock-btn.active .dock-dot { opacity: 1; animation: pulseDot 2s ease-in-out infinite; }
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.55); opacity: 0.45; } }
+
+    .dock-btn[data-view="today"].active { background: linear-gradient(135deg, rgba(246, 196, 83, 0.26), rgba(217, 119, 6, 0.12)); border-color: rgba(246, 196, 83, 0.55); box-shadow: 0 0 20px var(--accent-today-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22); color: #fef0c7; }
+    .dock-btn[data-view="today"] .dock-dot { background: var(--accent-today); }
+    .dock-btn[data-view="weekly"].active { background: linear-gradient(135deg, rgba(45, 212, 191, 0.24), rgba(13, 148, 136, 0.12)); border-color: rgba(45, 212, 191, 0.55); box-shadow: 0 0 20px var(--accent-weekly-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22); color: #ccfbf1; }
+    .dock-btn[data-view="weekly"] .dock-dot { background: var(--accent-weekly); }
+    .dock-btn[data-view="monthly"].active { background: linear-gradient(135deg, rgba(129, 140, 248, 0.26), rgba(79, 70, 229, 0.12)); border-color: rgba(129, 140, 248, 0.55); box-shadow: 0 0 20px var(--accent-monthly-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22); color: #e0e7ff; }
+    .dock-btn[data-view="monthly"] .dock-dot { background: var(--accent-monthly); }
+    .dock-btn[data-view="yearly"].active { background: linear-gradient(135deg, rgba(251, 113, 133, 0.26), rgba(225, 29, 72, 0.12)); border-color: rgba(251, 113, 133, 0.55); box-shadow: 0 0 20px var(--accent-yearly-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22); color: #ffe4e6; }
+    .dock-btn[data-view="yearly"] .dock-dot { background: var(--accent-yearly); }
+
+    /* GLASS CARDS, TOP BAR, ANIMATIONS & LIVE ALARM BANNER */
+    .glass-card {
+      background: var(--glass-bg); backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .brand-title { display: flex; align-items: center; gap: 10px; }
+    .brand-logo { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(246, 210, 117, 0.4); box-shadow: 0 0 14px rgba(246, 210, 117, 0.25); }
+    .brand-text h1 { font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; letter-spacing: 0.08em; color: #f6d275; }
+    .brand-text p { font-size: 0.74rem; color: var(--text-muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
+      font-size: 0.73rem; font-weight: 600; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12); color: var(--text-muted); cursor: pointer;
+    }
+    .sync-indicator { width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; }
+    .sync-pill.synced .sync-indicator { background: #34d399; box-shadow: 0 0 8px #34d399; }
+    .sync-pill.synced { color: #a7f3d0; border-color: rgba(52, 211, 153, 0.35); }
+    .sync-pill.local .sync-indicator { background: #f6c453; }
+
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--glass-border);
+      background: var(--glass-bg); color: var(--text-main);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .icon-btn:hover { border-color: var(--glass-border-bright); background: var(--glass-bg-strong); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    #liveAlarmBanner {
+      display: none; margin-bottom: 14px; padding: 14px 16px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(246, 196, 83, 0.24), rgba(239, 68, 68, 0.22));
+      border: 1.5px solid rgba(246, 196, 83, 0.72); box-shadow: 0 0 28px rgba(246, 196, 83, 0.28);
+      align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      animation: alarmPulse 1.6s ease-in-out infinite alternate;
+    }
+    #liveAlarmBanner.show { display: flex; }
+    @keyframes alarmPulse { from { box-shadow: 0 0 18px rgba(246, 196, 83, 0.24); } to { box-shadow: 0 0 34px rgba(239, 68, 68, 0.42); } }
+
+    #viewContainer { will-change: transform, opacity; }
+    .anim-zoom-in { animation: zoomInView 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-zoom-out { animation: zoomOutView 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-fade-up { animation: fadeUpView 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes zoomInView { 0% { opacity: 0; transform: scale(0.88); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes zoomOutView { 0% { opacity: 0; transform: scale(1.10); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes fadeUpView { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
+
+    /* TODAY VIEW */
+    .today-hero { padding: 20px; margin-bottom: 18px; position: relative; overflow: hidden; }
+    .today-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .today-date-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-today); font-weight: 700; margin-bottom: 4px; }
+    .today-date-big { font-size: clamp(1.26rem, 4vw, 1.65rem); font-weight: 700; }
+    .tier-badge {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 700; letter-spacing: 0.03em; border: 1px solid var(--glass-border);
+    }
+    .tier-badge.green { background: var(--tier-green-bg); border-color: var(--tier-green-border); color: var(--tier-green-text); }
+    .tier-badge.yellow { background: var(--tier-yellow-bg); border-color: var(--tier-yellow-border); color: var(--tier-yellow-text); }
+    .tier-badge.choc { background: var(--tier-choc-bg); border-color: var(--tier-choc-border); color: var(--tier-choc-text); }
+    .tier-badge.black { background: var(--tier-black-bg); border-color: var(--tier-black-border); color: #c8c4be; }
+    .tier-badge.neutral { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); color: var(--text-muted); }
+
+    .today-stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .mini-stat { background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 11px 12px; }
+    .mini-stat-label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 3px; }
+    .mini-stat-val { font-size: 1.1rem; font-weight: 700; }
+
+    .progress-track { margin-top: 14px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease, background 0.4s ease; }
+
+    .today-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 860px) { .today-grid { grid-template-columns: 1fr 1.12fr; align-items: start; } }
+
+    .today-below-grid { margin-top: 22px; display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 860px) { .today-below-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+    .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+    .section-heading h2 { font-size: 0.96rem; font-weight: 700; letter-spacing: 0.02em; color: #f6f2eb; }
+    .section-heading span { font-size: 0.75rem; color: var(--text-muted); }
+
+    .add-pomo-cta {
+      width: 100%; padding: 26px 20px; border-radius: var(--radius-lg); border: 1px solid rgba(246, 196, 83, 0.42);
+      background: linear-gradient(135deg, rgba(246, 196, 83, 0.20), rgba(180, 110, 20, 0.10));
+      color: #fff6dc; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 12px 34px rgba(246, 196, 83, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .add-pomo-cta:hover { transform: translateY(-2px); border-color: rgba(246, 196, 83, 0.72); box-shadow: 0 16px 40px rgba(246, 196, 83, 0.26); }
+    .add-pomo-cta:active { transform: scale(0.97); }
+    .add-pomo-icon {
+      width: 52px; height: 52px; border-radius: 16px; background: rgba(246, 196, 83, 0.22);
+      border: 1px solid rgba(246, 196, 83, 0.55); display: flex; align-items: center; justify-content: center;
+      font-size: 1.7rem; color: #f6d275; box-shadow: 0 0 22px rgba(246, 196, 83, 0.35);
+    }
+    .add-pomo-cta strong { font-size: 1.08rem; font-weight: 700; }
+    .add-pomo-cta small { font-size: 0.78rem; color: rgba(255, 246, 220, 0.74); }
+
+    .active-timer-card { padding: 22px 20px; text-align: center; }
+    .phase-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
+    .phase-pill.study { background: rgba(246, 196, 83, 0.18); border: 1px solid rgba(246, 196, 83, 0.52); color: #fde68a; }
+    .phase-pill.rest { background: rgba(45, 212, 191, 0.18); border: 1px solid rgba(45, 212, 191, 0.52); color: #99f6e4; }
+    .phase-pill.paused { background: rgba(248, 113, 113, 0.18); border: 1px solid rgba(248, 113, 113, 0.52); color: #fecaca; }
+    .active-pomo-name { font-size: 1.02rem; font-weight: 600; color: #fff; margin-bottom: 16px; line-height: 1.4; word-break: break-word; }
+
+    .ring-wrap { position: relative; width: 210px; height: 210px; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; }
+    .ring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.09); stroke-width: 8; }
+    .ring-fg { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.35s linear, stroke 0.35s ease; }
+    .ring-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+    .timer-digits { font-size: 2.65rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; line-height: 1; }
+    .timer-sub { margin-top: 6px; font-size: 0.74rem; color: var(--text-muted); }
+
+    .pause-telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+    .pause-box { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 8px 6px; }
+    .pause-box small { display: block; font-size: 0.67rem; color: var(--text-muted); margin-bottom: 2px; }
+    .pause-box strong { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+    .pause-box.warn strong { color: #fde047; }
+    .pause-box.over strong { color: #fca5a5; }
+    .timer-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn {
+      border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.08); color: #fff;
+      font-family: inherit; font-size: 0.86rem; font-weight: 600; padding: 11px 15px; border-radius: 14px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-gold { background: linear-gradient(135deg, rgba(246, 196, 83, 0.32), rgba(217, 119, 6, 0.20)); border-color: rgba(246, 196, 83, 0.60); color: #fff6dc; box-shadow: 0 6px 20px rgba(246, 196, 83, 0.22); }
+    .btn-cyan { background: linear-gradient(135deg, rgba(34, 211, 238, 0.28), rgba(6, 182, 212, 0.16)); border-color: rgba(34, 211, 238, 0.60); color: #cffafe; box-shadow: 0 6px 20px rgba(34, 211, 238, 0.20); }
+    .btn-teal { background: linear-gradient(135deg, rgba(45, 212, 191, 0.28), rgba(13, 148, 136, 0.18)); border-color: rgba(45, 212, 191, 0.58); color: #ccfbf1; }
+    .btn-violet { background: linear-gradient(135deg, rgba(129, 140, 248, 0.28), rgba(79, 70, 229, 0.16)); border-color: rgba(129, 140, 248, 0.58); color: #e0e7ff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+    .btn-full { width: 100%; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .pomo-list { display: flex; flex-direction: column; gap: 10px; }
+    .pomo-item-btn {
+      width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px;
+      border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.045); color: var(--text-main);
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-family: inherit;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+    .pomo-item-btn:active { transform: scale(0.97); }
+    .pomo-item-btn.green { background: linear-gradient(135deg, rgba(16, 185, 129, 0.19), rgba(6, 95, 70, 0.10)); border-color: var(--tier-green-border); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.14); }
+    .pomo-item-btn.red { background: linear-gradient(135deg, rgba(239, 68, 68, 0.17), rgba(127, 29, 29, 0.10)); border-color: var(--tier-red-border); box-shadow: 0 6px 20px rgba(239, 68, 68, 0.12); }
+    .pomo-item-main { min-width: 0; flex: 1; }
+    .pomo-item-title { font-size: 0.94rem; font-weight: 700; margin-bottom: 4px; line-height: 1.35; word-break: break-word; }
+    .pomo-item-sub { font-size: 0.76rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 8px; }
+    .pomo-chip { padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .pomo-item-btn.green .pomo-chip { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.5); }
+    .pomo-item-btn.red .pomo-chip { background: rgba(239, 68, 68, 0.24); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.5); }
+
+    .empty-state { padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem; border-radius: 16px; border: 1px dashed rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.02); }
+
+    /* SLEEP CYCLE & DAILY VIDEO CARDS */
+    .sleep-card, .video-card { padding: 18px; }
+    .sleep-slots-grid, .video-slots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    @media (max-width: 440px) { .sleep-slots-grid, .video-slots-grid { grid-template-columns: 1fr; } }
+
+    .sleep-slot, .video-slot {
+      padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.10); display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .sleep-slot.disciplined { background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(6, 182, 212, 0.07)); border-color: rgba(34, 211, 238, 0.52); }
+    .sleep-slot.missed, .video-slot.missed { background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), rgba(127, 29, 29, 0.08)); border-color: rgba(248, 113, 113, 0.45); }
+    .sleep-slot.active-window, .video-slot.active-window { border-color: rgba(246, 196, 83, 0.72); box-shadow: 0 0 20px rgba(246, 196, 83, 0.18); }
+    .video-slot.recorded { background: linear-gradient(135deg, rgba(129, 140, 248, 0.18), rgba(45, 212, 191, 0.08)); border-color: rgba(129, 140, 248, 0.52); }
+    .sleep-slot-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .sleep-slot-head strong { font-size: 0.87rem; }
+    .sleep-window-tag { font-size: 0.69rem; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+    .sleep-status-line, .video-meta-sub { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
+
+    /* SLEEP DOTS */
+    .sleep-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .sleep-dot.disciplined { background: var(--sleep-good-dot); box-shadow: 0 0 8px rgba(34, 211, 238, 0.95); border: 1.5px solid #e0faff; }
+    .sleep-dot.undisciplined-red { background: var(--sleep-bad-red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.85); border: 1.5px solid rgba(255, 255, 255, 0.78); }
+    .sleep-dot.undisciplined-black { background: var(--sleep-bad-black); border: 1.5px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 6px rgba(0, 0, 0, 0.8); }
+    .box-sleep-dot { position: absolute; top: 5px; right: 5px; }
+    .mini-day-box .box-sleep-dot { width: 6px; height: 6px; top: 2px; right: 2px; border-width: 1px; }
+
+    /* VIDEO RECORDER STAGE */
+    .cam-stage { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 340px; border-radius: 18px; overflow: hidden; background: #000; border: 1px solid rgba(255, 255, 255, 0.16); margin-bottom: 14px; }
+    .cam-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-stage video.mirrored { transform: scaleX(-1); }
+    .rec-badge { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: rgba(0, 0, 0, 0.68); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #71717a; }
+    .rec-dot.live { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: pulseDot 1s ease-in-out infinite; }
+    .rec-progress-bar { position: relative; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.10); overflow: hidden; margin-bottom: 12px; }
+    .rec-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f6c453, #34d399); transition: width 0.25s linear; }
+    .rec-min-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 6px #fff; }
+
+    /* READ-ONLY CALENDARS */
+    .cal-header-card { padding: 16px 18px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .cal-nav-group { display: flex; align-items: center; gap: 8px; }
+    .cal-title { font-size: clamp(1.05rem, 3.6vw, 1.35rem); font-weight: 700; }
+    .readonly-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: var(--text-muted); }
+    .hours-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; }
+    .legend-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 14px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.72rem; color: var(--text-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 4px; border: 1px solid transparent; }
+
+    .date-box { position: relative; border-radius: 14px; border: 1.5px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); color: var(--text-main); cursor: pointer; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease; }
+    .date-box:hover:not(.box-future) { transform: translateY(-2px); }
+    .date-box.tapped { animation: boxBounceGlow 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes boxBounceGlow { 0% { transform: scale(1); } 40% { transform: scale(0.90); box-shadow: 0 0 26px rgba(246, 210, 117, 0.75); } 75% { transform: scale(1.06); box-shadow: 0 0 22px rgba(255, 255, 255, 0.45); } 100% { transform: scale(1); } }
+
+    .box-green { background: var(--tier-green-bg); border-color: var(--tier-green-border); box-shadow: 0 0 14px rgba(16, 185, 129, 0.22); color: #ecfdf5; }
+    .box-yellow { background: var(--tier-yellow-bg); border-color: var(--tier-yellow-border); box-shadow: 0 0 14px rgba(250, 204, 21, 0.18); color: #fefce8; }
+    .box-choc { background: var(--tier-choc-bg); border-color: var(--tier-choc-border); box-shadow: 0 0 12px rgba(180, 120, 78, 0.22); color: #f8e5d8; }
+    .box-black { background: var(--tier-black-bg); border-color: var(--tier-black-border); color: #a8a29e; box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85); }
+    .box-neutral { background: rgba(255, 255, 255, 0.045); border-color: rgba(255, 255, 255, 0.13); color: var(--text-muted); }
+    .box-future { background: rgba(255, 255, 255, 0.018); border-color: rgba(255, 255, 255, 0.06); color: var(--text-dim); cursor: default; opacity: 0.52; }
+    .box-today-ring { outline: 2px solid var(--accent-today); outline-offset: 2px; }
+
+    .weekly-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; }
+    .week-day-card { padding: 16px 14px; display: flex; flex-direction: column; justify-content: space-between; min-height: 136px; text-align: left; }
+    .week-day-top { display: flex; align-items: center; justify-content: space-between; padding-right: 12px; }
+    .week-day-name { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.8; }
+    .week-day-num { font-size: 1.55rem; font-weight: 800; margin: 8px 0 4px; }
+    .week-day-meta { font-size: 0.76rem; opacity: 0.88; }
+
+    .month-grid-wrap { padding: 16px; }
+    .month-weekdays { display: grid; grid-template-columns: 38px repeat(7, 1fr); gap: 6px; margin-bottom: 8px; text-align: center; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .month-week-row { display: grid; grid-template-columns: 38px repeat(7, 1fr); gap: 6px; margin-bottom: 6px; align-items: stretch; }
+    .week-jump-pill { border-radius: 10px; border: 1px solid rgba(45, 212, 191, 0.35); background: rgba(45, 212, 191, 0.10); color: #99f6e4; font-size: 0.68rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .week-jump-pill:hover { background: rgba(45, 212, 191, 0.24); transform: scale(1.04); }
+    .month-cell { aspect-ratio: 1 / 1; min-height: 46px; padding: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: inherit; }
+    .month-cell-num { font-size: 0.88rem; font-weight: 700; line-height: 1; }
+    .month-cell-hrs { font-size: 0.62rem; opacity: 0.82; font-weight: 600; }
+    .month-cell-blank { visibility: hidden; }
+
+    .yearly-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .year-month-card { padding: 14px; cursor: pointer; transition: transform 0.22s ease, border-color 0.22s ease; }
+    .year-month-card:hover { transform: translateY(-2px); border-color: rgba(251, 113, 133, 0.45); }
+    .year-month-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .year-month-head strong { font-size: 0.92rem; color: #fff; }
+    .year-month-head span { font-size: 0.72rem; color: #6ee7b7; font-weight: 600; }
+    .mini-days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .mini-day-box { aspect-ratio: 1 / 1; border-radius: 6px; font-size: 0.62rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border-width: 1px; }
+
+    /* MODALS & OVERLAYS */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 500; background: rgba(4, 4, 6, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    .modal-backdrop.open { display: flex; animation: fadeOnly 0.22s ease; }
+    @keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
+    .modal-card { width: 100%; max-width: 500px; padding: 24px 20px; border-radius: 24px; background: rgba(20, 18, 17, 0.95); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.14); max-height: 92vh; overflow-y: auto; animation: modalPop 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.94) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .modal-header h3 { font-size: 1.08rem; font-weight: 700; }
+    .field-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 7px; font-weight: 600; }
+    .glass-input, .glass-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: #fff; font-family: inherit; font-size: 0.92rem; outline: none; }
+    .glass-input:focus, .glass-textarea:focus { border-color: var(--accent-today); box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.16); }
+    .glass-textarea { resize: vertical; min-height: 92px; }
+
+    .oath-banner { padding: 15px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(246, 196, 83, 0.22), rgba(239, 68, 68, 0.16)); border: 1px solid rgba(246, 196, 83, 0.58); color: #fff3d1; text-align: center; font-size: 0.98rem; font-weight: 700; line-height: 1.5; margin-bottom: 18px; box-shadow: 0 0 22px rgba(246, 196, 83, 0.18); }
+    .q-block { margin-bottom: 14px; padding: 13px 14px; border-radius: 15px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09); }
+    .q-text { font-size: 0.88rem; font-weight: 600; margin-bottom: 10px; line-height: 1.4; }
+    .tick-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tick-box { padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.04); color: var(--text-muted); font-family: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .tick-box.selected-good { background: rgba(16, 185, 129, 0.24); border-color: #34d399; color: #a7f3d0; box-shadow: 0 0 14px rgba(16, 185, 129, 0.28); }
+    .tick-box.selected-bad { background: rgba(239, 68, 68, 0.24); border-color: #f87171; color: #fecaca; box-shadow: 0 0 14px rgba(239, 68, 68, 0.25); }
+    .tick-box.readonly { cursor: default; }
+
+    .page-overlay { position: fixed; inset: 0; z-index: 420; background: rgba(7, 6, 6, 0.96); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); display: none; flex-direction: column; overflow-y: auto; padding: 18px 16px 44px; }
+    .page-overlay.open { display: flex; animation: slidePageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes slidePageIn { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .page-inner { width: 100%; max-width: 680px; margin: 0 auto; }
+    .detail-meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0; }
+    .detail-stat { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.10); }
+    .detail-stat small { display: block; font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px; }
+    .detail-stat strong { font-size: 0.96rem; }
+
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09); margin-bottom: 10px; }
+    .setting-row-text strong { display: block; font-size: 0.85rem; margin-bottom: 2px; }
+    .setting-row-text small { font-size: 0.73rem; color: var(--text-muted); }
+
+    #toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-20px); z-index: 2000; padding: 10px 18px; border-radius: 999px; background: rgba(20, 18, 16, 0.95); border: 1px solid rgba(246, 196, 83, 0.55); color: #fff3d1; font-size: 0.82rem; font-weight: 600; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .auth-tab { padding: 10px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.04); color: var(--text-muted); font-weight: 700; cursor: pointer; }
+    .auth-tab.active { background: rgba(246, 196, 83, 0.22); border-color: rgba(246, 196, 83, 0.6); color: #fff3d1; }
+    .err-msg { color: #fca5a5; font-size: 0.78rem; margin-top: 8px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- UNSKIPPABLE CINEMATIC OPENING INTRO -->
+  <div id="introOverlay" aria-modal="true" role="dialog">
+    <canvas id="emberCanvas"></canvas>
+    <div class="intro-aura"></div>
+    <div class="intro-stage">
+      <div class="intro-divider top"></div>
+      <div id="introQuoteLines" class="intro-quote-lines"></div>
+      <div class="intro-divider bottom"></div>
+    </div>
+    <div class="intro-progress-wrap">
+      <div id="introProgressBar" class="intro-progress-bar"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell">
+    <header class="top-bar">
+      <div class="brand-title">
+        <img src="./icon-192.png" alt="Sankalp" class="brand-logo" />
+        <div class="brand-text">
+          <h1>SANKALP</h1>
+          <p id="deviceModeSub">Focused Discipline Tracker</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="syncPillBtn" class="sync-pill local" title="Cloud Sync Status">
+          <span class="sync-indicator"></span>
+          <span id="syncPillText">Local Mode</span>
+        </button>
+        <button id="settingsBtn" class="icon-btn" title="Settings & Security" aria-label="Settings">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ACTIVE SLEEP / WAKE ALARM BANNER -->
+    <div id="liveAlarmBanner">
+      <div>
+        <strong id="liveAlarmTitle" style="display:block; font-size:0.95rem; color:#fff3d1;">⏰ Alarm Ringing</strong>
+        <span id="liveAlarmSub" style="font-size:0.78rem; color:rgba(255,243,209,0.82);">Repeats every 5 minutes if missed.</span>
+      </div>
+      <button id="liveAlarmActionBtn" class="btn btn-gold" style="padding:9px 14px;">Respond Now</button>
+    </div>
+
+    <main id="viewContainer"></main>
+  </div>
+
+  <!-- LIVING FLOATING GLASS DOCK -->
+  <nav class="glass-dock-wrap" aria-label="Main Navigation">
+    <div class="glass-dock">
+      <button class="dock-btn active" data-view="today">
+        <span class="dock-dot"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="dock-btn" data-view="weekly">
+        <span class="dock-dot"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Weekly</span>
+      </button>
+      <button class="dock-btn" data-view="monthly">
+        <span class="dock-dot"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+        <span>Monthly</span>
+      </button>
+      <button class="dock-btn" data-view="yearly">
+        <span class="dock-dot"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Yearly</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ADD POMODORO MODAL -->
+  <div id="addPomoModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Start New Pomodoro</h3>
+        <button class="icon-btn" id="closeAddPomoBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="field-label">
+        <span>Session Name (Max 50 words)</span>
+        <span id="wordCountLabel">0 / 50 words</span>
+      </div>
+      <textarea id="pomoNameInput" class="glass-textarea" placeholder="e.g., Statistics Week 4 Practice + PYQ Revision"></textarea>
+      <div id="pomoNameErr" class="err-msg"></div>
+      <div style="font-size:0.76rem; color:var(--text-muted); margin: 6px 0 16px; line-height:1.45;">
+        50 min Study → Alarm 1 (10s) → 10 min Rest → Alarm 2 (10s) → Locked Check-in.
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn" id="cancelAddPomoBtn" style="flex:1;">Cancel</button>
+        <button class="btn btn-gold" id="confirmStartPomoBtn" style="flex:1.4;">Start Pomodoro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMERGENCY CANCEL CONFIRMATION MODAL -->
+  <div id="emergencyCancelModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Emergency Cancel?</h3>
+        <button class="icon-btn" id="closeEmergBtn">✕</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.55; margin-bottom:18px;">
+        This active Pomodoro will be <strong style="color:#fca5a5;">discarded completely</strong> and will not be saved to your log. All scheduled alarms for this session will be stopped.
+      </p>
+      <div style="display:flex; gap:10px;">
+        <button class="btn" id="keepRunningBtn" style="flex:1;">Keep Going</button>
+        <button class="btn btn-danger" id="confirmDiscardBtn" style="flex:1;">Discard Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNSKIPPABLE POST-SESSION ACCOUNTABILITY CHECK-IN MODAL -->
+  <div id="checkinModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="oath-banner">Kasam hai tumhari maa ka jhuth mat bolna.</div>
+      <div id="checkinMeta" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px; text-align:center;"></div>
+
+      <div class="q-block">
+        <div class="q-text">Q1. Did you watch any ad_content?</div>
+        <div class="tick-pair">
+          <button type="button" class="tick-box" data-q="q1" data-val="yes">Yes</button>
+          <button type="button" class="tick-box" data-q="q1" data-val="no">No</button>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-text">Q2. Did you watch insta/youtube shorts?</div>
+        <div class="tick-pair">
+          <button type="button" class="tick-box" data-q="q2" data-val="yes">Yes</button>
+          <button type="button" class="tick-box" data-q="q2" data-val="no">No</button>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-text">Q3. Did you hydrate and perform exercise and meditation?</div>
+        <div class="tick-pair">
+          <button type="button" class="tick-box" data-q="q3" data-val="yes">Yes</button>
+          <button type="button" class="tick-box" data-q="q3" data-val="no">No</button>
+        </div>
+      </div>
+
+      <div style="font-size:0.74rem; color:var(--text-muted); margin: 10px 0 14px; text-align:center;">
+        Once locked, answers cannot be edited. Green = Q1 No, Q2 No, Q3 Yes &amp; Total Pause ≤ 5 min.
+      </div>
+      <button class="btn btn-gold btn-full" id="submitCheckinBtn" disabled>Lock &amp; Save Pomodoro</button>
+    </div>
+  </div>
+
+  <!-- SLEEP / WAKE OATH CONFIRMATION MODAL -->
+  <div id="sleepOathModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="sleepOathModalTitle">Sleep Discipline Check</h3>
+        <button class="icon-btn" id="closeSleepOathBtn">✕</button>
+      </div>
+      <div class="oath-banner">
+        apne aap se jhuth mat bolna, nahi to Aaj Jo apna haga hua gobar kha Raha hai wahi gobar khayega
+      </div>
+      <p id="sleepOathSub" style="font-size:0.82rem; color:var(--text-muted); text-align:center; margin-bottom:18px; line-height:1.45;"></p>
+      <button class="btn btn-cyan btn-full" id="confirmSleepOathBtn" style="padding:14px; font-size:0.95rem;">Going to sleep</button>
+    </div>
+  </div>
+
+  <!-- VIDEO RECORDER & PREVIEW MODAL (60-90 SEC, STRICT TIME WINDOWS) -->
+  <div id="videoRecorderModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="recModalTitle">Record Morning Plan (60–90s)</h3>
+        <button class="icon-btn" id="closeRecModalBtn">✕</button>
+      </div>
+
+      <div class="cam-stage">
+        <video id="recLiveVideo" class="mirrored" autoplay muted playsinline></video>
+        <video id="recPreviewVideo" controls playsinline style="display:none;"></video>
+        <div id="recBadge" class="rec-badge">
+          <span id="recDot" class="rec-dot"></span>
+          <span id="recTimerText">00:00 / 01:30</span>
+        </div>
+      </div>
+
+      <div class="rec-progress-bar">
+        <div class="rec-progress-fill" id="recProgressFill"></div>
+        <div class="rec-min-marker" style="left:66.67%;" title="60s minimum"></div>
+      </div>
+
+      <p id="recHintText" style="font-size:0.78rem; color:var(--text-muted); text-align:center; margin-bottom:14px; line-height:1.45;">
+        Speak clearly about your plan for today. Save unlocks at 60s and auto-stops at 90s.
+      </p>
+
+      <div id="recLiveControls" style="display:flex; gap:10px;">
+        <button class="btn" id="flipCamBtn" style="padding:11px 12px;" title="Switch Camera">🔄</button>
+        <button class="btn btn-gold" id="startRecBtn" style="flex:1;">● Start Recording</button>
+        <button class="btn btn-teal" id="stopRecBtn" style="flex:1; display:none;" disabled>Locked (60s left)</button>
+      </div>
+
+      <div id="recPreviewControls" style="display:none; flex-direction:column; gap:10px;">
+        <div style="display:grid; grid-template-columns:1fr 1.4fr; gap:10px;">
+          <button class="btn btn-danger" id="retakeVideoBtn">↺ Retake</button>
+          <button class="btn btn-gold" id="lockSaveVideoBtn">🔒 Lock &amp; Save</button>
+        </div>
+        <div id="uploadStatusText" style="font-size:0.76rem; color:#fde68a; text-align:center; min-height:18px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED VIDEO PLAYER MODAL -->
+  <div id="videoPlayerModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="playerModalTitle">Daily Video</h3>
+        <button class="icon-btn" id="closePlayerModalBtn">✕</button>
+      </div>
+      <div id="playerMetaLine" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;"></div>
+      <div class="cam-stage" style="display:flex; align-items:center; justify-content:center;">
+        <video id="savedVideoEl" controls playsinline style="display:none;"></video>
+        <div id="playerLoadingText" style="padding:20px; text-align:center; font-size:0.84rem; color:var(--text-muted);">
+          Loading video...
+        </div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a id="openInDriveLink" class="btn btn-violet btn-full" href="#" target="_blank" rel="noopener noreferrer" style="display:none; text-decoration:none;">
+          ↗ Open in Google Drive
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED POMODORO DETAIL PAGE -->
+  <div id="pomoDetailPage" class="page-overlay">
+    <div class="page-inner">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <button class="btn" id="closePomoDetailBtn">← Back</button>
+        <span class="readonly-pill">🔒 Permanently Locked</span>
+      </div>
+      <div id="pomoDetailContent" class="glass-card" style="padding:22px 20px;"></div>
+    </div>
+  </div>
+
+  <!-- READ-ONLY PAST DAY INSPECTOR PAGE -->
+  <div id="dayInspectorPage" class="page-overlay">
+    <div class="page-inner">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <button class="btn" id="closeDayInspectorBtn">← Back to Calendar</button>
+        <span class="readonly-pill">👁 View Only</span>
+      </div>
+      <div id="dayInspectorContent"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & SECURITY MODAL -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Settings, Security &amp; Sync</h3>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-text">
+          <strong id="settingsAccountTitle">Cloud Sync Account</strong>
+          <small id="settingsAccountSub">Not connected</small>
+        </div>
+        <button class="btn btn-gold" id="settingsAuthActionBtn" style="padding:8px 13px; font-size:0.78rem;">Sign In</button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-text">
+          <strong>Private Google Drive Vault</strong>
+          <small id="driveBridgeStatusSub">Not configured (stored privately, never in GitHub)</small>
+        </div>
+        <button class="btn btn-violet" id="openDriveVaultBtn" style="padding:8px 13px; font-size:0.78rem;">Configure</button>
+      </div>
+
+      <div class="setting-row" id="pwaInstallRow" style="display:none;">
+        <div class="setting-row-text">
+          <strong>Install Sankalp App</strong>
+          <small>Pin to Laptop Taskbar or Phone Home Screen</small>
+        </div>
+        <button class="btn btn-teal" id="pwaInstallBtn" style="padding:8px 13px; font-size:0.78rem;">Install</button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-row-text">
+          <strong>Desktop &amp; Lock-Screen Alarms</strong>
+          <small id="notifStatusSub">Enable notifications for 50/10 &amp; Sleep/Wake alarms</small>
+        </div>
+        <button class="btn" id="enableNotifBtn" style="padding:8px 13px; font-size:0.78rem;">Enable</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin: 10px 0;">
+        <button class="btn" id="testAlarm1Btn" style="font-size:0.75rem; padding:9px;">🔔 Study Tone</button>
+        <button class="btn" id="testAlarm2Btn" style="font-size:0.75rem; padding:9px;">🔊 Rest Tone</button>
+        <button class="btn" id="testWakeAlarmBtn" style="font-size:0.75rem; padding:9px;">☀️ Wake Tone</button>
+        <button class="btn" id="testSleepAlarmBtn" style="font-size:0.75rem; padding:9px;">🌙 Sleep Tone</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <button class="btn" id="replayIntroBtn" style="font-size:0.76rem; padding:9px;">✨ Replay Intro</button>
+        <button class="btn" id="exportJsonBtn" style="font-size:0.76rem; padding:9px;">⬇ Export Backup</button>
+      </div>
+
+      <label class="btn btn-full" style="font-size:0.76rem; padding:9px; cursor:pointer;">
+        ⬆ Import JSON Backup
+        <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+      </label>
+    </div>
+  </div>
+
+  <!-- PRIVATE GOOGLE DRIVE VAULT MODAL (ZERO SECRETS IN GITHUB) -->
+  <div id="driveVaultModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Private Google Drive Vault</h3>
+        <button class="icon-btn" id="closeDriveVaultBtn">✕</button>
+      </div>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px; line-height:1.5;">
+        Stored privately inside your authenticated Firebase account — <strong>never</strong> in your GitHub repository. Every upload &amp; playback also verifies your live Firebase login token.
+      </p>
+      <div style="margin-bottom:12px;">
+        <div class="field-label"><span>Apps Script Web App URL (HTTPS only)</span></div>
+        <input type="url" id="vaultUrlInput" class="glass-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+      </div>
+      <div style="margin-bottom:8px;">
+        <div class="field-label"><span>Shared Secret Passphrase (12+ chars)</span></div>
+        <input type="password" id="vaultSecretInput" class="glass-input" placeholder="Enter your SHARED_SECRET" autocomplete="off" />
+      </div>
+      <div id="vaultErrorMsg" class="err-msg"></div>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button class="btn btn-danger" id="clearVaultBtn" style="flex:0.7;">Clear</button>
+        <button class="btn btn-gold" id="saveVaultBtn" style="flex:1.4;">Verify &amp; Save Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE EMAIL + PASSWORD LOGIN MODAL -->
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Sankalp Cloud Sync</h3>
+        <button class="icon-btn" id="closeAuthModalBtn">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabSignIn">Sign In</button>
+        <button class="auth-tab" id="tabSignUp">Create Account</button>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div class="field-label"><span>Email</span></div>
+        <input type="email" id="authEmailInput" class="glass-input" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div style="margin-bottom:8px;">
+        <div class="field-label"><span>Password (min 8 chars)</span></div>
+        <input type="password" id="authPassInput" class="glass-input" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <div id="authErrorMsg" class="err-msg"></div>
+      <button class="btn btn-gold btn-full" id="authSubmitBtn" style="margin-top:8px;">Sign In</button>
+      <p style="font-size:0.74rem; color:var(--text-muted); text-align:center; margin-top:12px; line-height:1.45;">
+        Sign in with the same Email &amp; Password on your Laptop and Phone for instant two-way sync.
+      </p>
+    </div>
+  </div>
+
+  <script type="module">
+    // =========================================================================
+    // 1. CONSTANTS, QUOTES & PLATFORM DETECTION
+    // =========================================================================
+    const INTRO_QUOTES = [
+      {
+        lines: [
+          { type: 'hi', text: 'व्यास कहे मत सोच तू, क्या है विधि का लेख।' },
+          { type: 'hi', text: 'करता जा निज कर्म तू, फल की ओर न देख।' }
+        ]
+      },
+      {
+        lines: [
+          { type: 'en', text: 'Never give up without a fight!' },
+          { type: 'hi', text: 'कायर भोगे दुख सदा, वीर भोग्य वसुंधरा।' }
+        ]
+      },
+      {
+        lines: [
+          { type: 'hi', text: 'युद्ध नहीं जिनके जीवन में, वे भी बड़े अभागे होंगे।' },
+          { type: 'hi', text: 'या तो प्रण को तोड़ा होगा, या फिर रण से भागे होंगे।' }
+        ]
+      }
+    ];
+
+    const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const WEEKDAY_SHORT = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const STORAGE_KEY = 'sankalp_data_v3';
+    const ACTIVE_KEY = 'sankalp_active_v3';
+    const VAULT_KEY = 'sankalp_drive_vault_v1';
+    const LAST_QUOTE_KEY = 'sankalp_last_quote_v3';
+    const DEVICE_ID_KEY = 'sankalp_device_id';
+    const VIEW_ORDER = { yearly: 0, monthly: 1, weekly: 2, today: 3 };
+    const MAX_VIDEO_UPLOAD_BYTES = 24 * 1024 * 1024;
+
+    const isCapacitorNative = !!(
+      window.Capacitor &&
+      typeof window.Capacitor.isNativePlatform === 'function' &&
+      window.Capacitor.isNativePlatform()
+    );
+    const NativeLocalNotif = window.Capacitor?.Plugins?.LocalNotifications || null;
+
+    const memStore = {};
+    const safeStorage = {
+      get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] ?? null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
+      remove(k) { try { localStorage.removeItem(k); } catch { delete memStore[k]; } }
+    };
+
+    let DEVICE_ID = safeStorage.get(DEVICE_ID_KEY);
+    if (!DEVICE_ID || !/^dev_[a-z0-9]{6,16}$/.test(DEVICE_ID)) {
+      DEVICE_ID = 'dev_' + Math.random().toString(36).slice(2, 10);
+      safeStorage.set(DEVICE_ID_KEY, DEVICE_ID);
+    }
+
+    // =========================================================================
+    // 2. SECURITY VALIDATORS & SANITIZERS (ANTI-XSS & ANTI-TAMPERING)
+    // =========================================================================
+    const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const SAFE_ID_RE = /^[a-zA-Z0-9_-]{4,80}$/;
+    const SAFE_FILE_ID_RE = /^[a-zA-Z0-9_-]{10,120}$/;
+    const SAFE_APPS_SCRIPT_RE = /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]{15,150}\/exec$/;
+    const SAFE_DRIVE_VIEW_RE = /^https:\/\/drive\.google\.com\/file\/d\/[a-zA-Z0-9_-]{10,120}\/view$/;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isSafeAppsScriptUrl(url) { return typeof url === 'string' && SAFE_APPS_SCRIPT_RE.test(url.trim()); }
+    function isSafeDriveUrl(url) { return typeof url === 'string' && SAFE_DRIVE_VIEW_RE.test(url.trim()); }
+    function isSafeFileId(id) { return typeof id === 'string' && SAFE_FILE_ID_RE.test(id.trim()); }
+
+    function sanitizePomodoro(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      if (!SAFE_ID_RE.test(String(raw.id || '')) || !DATE_KEY_RE.test(String(raw.dateKey || ''))) return null;
+      const startTime = Number(raw.startTime), endTime = Number(raw.endTime);
+      if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || startTime <= 0 || endTime < startTime) return null;
+      const q1 = raw.q1 === 'yes' || raw.q1 === 'no' ? raw.q1 : null;
+      const q2 = raw.q2 === 'yes' || raw.q2 === 'no' ? raw.q2 : null;
+      const q3 = raw.q3 === 'yes' || raw.q3 === 'no' ? raw.q3 : null;
+      if (!q1 || !q2 || !q3) return null;
+      const studyPauseMs = Math.max(0, Math.min(86400000, Number(raw.studyPauseMs) || 0));
+      const restPauseMs = Math.max(0, Math.min(86400000, Number(raw.restPauseMs) || 0));
+      const totalPauseMs = Math.max(studyPauseMs + restPauseMs, Math.min(86400000, Number(raw.totalPauseMs) || 0));
+      const name = String(raw.name || 'Study Session').trim().slice(0, 600);
+      const isGreen = (q1 === 'no' && q2 === 'no' && q3 === 'yes' && totalPauseMs <= 300000);
+      return {
+        id: String(raw.id),
+        dateKey: String(raw.dateKey),
+        name,
+        startTime,
+        endTime,
+        studyPauseMs,
+        restPauseMs,
+        totalPauseMs,
+        q1, q2, q3,
+        isGreen,
+        locked: true,
+        createdAt: Number(raw.createdAt) || endTime
+      };
+    }
+
+    function sanitizeVideoMeta(raw, expectedSlot, dateKey) {
+      if (!raw || typeof raw !== 'object' || !raw.locked) return null;
+      const recordedAt = Number(raw.recordedAt);
+      const durationSec = Math.max(1, Math.min(90, Math.round(Number(raw.durationSec) || 60)));
+      if (!Number.isFinite(recordedAt) || recordedAt <= 0) return null;
+      const driveFileId = isSafeFileId(raw.driveFileId) ? raw.driveFileId.trim() : null;
+      const driveViewUrl = isSafeDriveUrl(raw.driveViewUrl) ? raw.driveViewUrl.trim() : (driveFileId ? `https://drive.google.com/file/d/${driveFileId}/view` : null);
+      const mimeType = String(raw.mimeType || 'video/webm').toLowerCase().startsWith('video/mp4') ? 'video/mp4' : 'video/webm';
+      return {
+        slot: expectedSlot,
+        dateKey,
+        recordedAt,
+        durationSec,
+        mimeType,
+        localKey: `${dateKey}_${expectedSlot}`,
+        driveFileId,
+        driveViewUrl,
+        locked: true
+      };
+    }
+
+    function sanitizeDayRecord(dateKey, raw) {
+      const clean = { sleep: {}, videos: {} };
+      if (!raw || typeof raw !== 'object' || !DATE_KEY_RE.test(dateKey)) return clean;
+      if (raw.sleep && typeof raw.sleep === 'object') {
+        const mAt = Number(raw.sleep.morningAt);
+        const nAt = Number(raw.sleep.nightAt);
+        if (Number.isFinite(mAt) && mAt > 0) { clean.sleep.morningAt = mAt; clean.sleep.morningDisciplined = true; }
+        if (Number.isFinite(nAt) && nAt > 0) { clean.sleep.nightAt = nAt; clean.sleep.nightDisciplined = true; }
+      }
+      if (raw.videos && typeof raw.videos === 'object') {
+        const mv = sanitizeVideoMeta(raw.videos.morning, 'morning', dateKey);
+        const nv = sanitizeVideoMeta(raw.videos.night, 'night', dateKey);
+        if (mv) clean.videos.morning = mv;
+        if (nv) clean.videos.night = nv;
+      }
+      return clean;
+    }
+
+    // =========================================================================
+    // 3. INDEXEDDB LOCAL VIDEO CACHE (OFFLINE PLAYBACK)
+    // =========================================================================
+    const VIDEO_DB_NAME = 'sankalp_videos_db';
+    const VIDEO_STORE_NAME = 'clips';
+
+    function openVideoDb() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(VIDEO_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(VIDEO_STORE_NAME)) db.createObjectStore(VIDEO_STORE_NAME);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveVideoBlobLocal(key, blob) {
+      try {
+        const db = await openVideoDb();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+          tx.objectStore(VIDEO_STORE_NAME).put(blob, key);
+          tx.oncomplete = () => res();
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch (e) { console.warn('IndexedDB save skipped:', e); }
+    }
+
+    async function getVideoBlobLocal(key) {
+      try {
+        const db = await openVideoDb();
+        return await new Promise((res, rej) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readonly');
+          const req = tx.objectStore(VIDEO_STORE_NAME).get(key);
+          req.onsuccess = () => res(req.result || null);
+          req.onerror = () => rej(req.error);
+        });
+      } catch { return null; }
+    }
+
+    // =========================================================================
+    // 4. DATE & STRICT TIME-WINDOW HELPERS
+    // =========================================================================
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function toDateKey(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+    function parseDateKey(key) { const [y, m, day] = key.split('-').map(Number); return new Date(y, m - 1, day); }
+    function getTodayKey() { return toDateKey(new Date()); }
+    function formatTime12(ms) { return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }); }
+    function formatDurationMMSS(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      return `${pad2(Math.floor(totalSec / 60))}:${pad2(totalSec % 60)}`;
+    }
+    function formatPauseHuman(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(totalSec / 60), s = totalSec % 60;
+      return m === 0 ? `${s}s` : `${m}m ${pad2(s)}s`;
+    }
+    function getMondayOfWeek(d) {
+      const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = copy.getDay();
+      copy.setDate(copy.getDate() + (day === 0 ? -6 : 1 - day));
+      return copy;
+    }
+    function formatPrettyDate(key) {
+      return parseDateKey(key).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // Strict Sleep Windows: Wake 5:00-5:30 AM, Sleep 11:00-11:15 PM
+    function isInWakeWindow(now = new Date()) { const m = now.getHours() * 60 + now.getMinutes(); return m >= 300 && m <= 330; }
+    function isPastWakeWindow(now = new Date()) { return (now.getHours() * 60 + now.getMinutes()) > 330; }
+    function isInSleepWindow(now = new Date()) { const m = now.getHours() * 60 + now.getMinutes(); return m >= 1380 && m <= 1395; }
+    function isPastSleepWindow(now = new Date()) { return (now.getHours() * 60 + now.getMinutes()) > 1395; }
+
+    // Strict Video Recording Windows: Morning 5:30-5:45 AM, Night 11:00-11:15 PM
+    function isInMorningVideoWindow(now = new Date()) { const m = now.getHours() * 60 + now.getMinutes(); return m >= 330 && m <= 345; }
+    function isPastMorningVideoWindow(now = new Date()) { return (now.getHours() * 60 + now.getMinutes()) > 345; }
+    function isInNightVideoWindow(now = new Date()) { const m = now.getHours() * 60 + now.getMinutes(); return m >= 1380 && m <= 1395; }
+    function isPastNightVideoWindow(now = new Date()) { return (now.getHours() * 60 + now.getMinutes()) > 1395; }
+    function isInVideoWindow(slot, now = new Date()) {
+      return slot === 'morning' ? isInMorningVideoWindow(now) : (slot === 'night' ? isInNightVideoWindow(now) : false);
+    }
+    function isPastVideoWindow(slot, now = new Date()) {
+      return slot === 'morning' ? isPastMorningVideoWindow(now) : (slot === 'night' ? isPastNightVideoWindow(now) : true);
+    }
+
+    // =========================================================================
+    // 5. STATE MANAGEMENT & PRIVATE DRIVE VAULT
+    // =========================================================================
+    function loadLocalState() {
+      const raw = safeStorage.get(STORAGE_KEY) || safeStorage.get('sankalp_data_v2');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            const firstUseDate = DATE_KEY_RE.test(String(parsed.firstUseDate || '')) ? parsed.firstUseDate : getTodayKey();
+            const pomodoros = Array.isArray(parsed.pomodoros)
+              ? parsed.pomodoros.map(sanitizePomodoro).filter(Boolean)
+              : [];
+            const days = {};
+            if (parsed.days && typeof parsed.days === 'object') {
+              for (const [k, v] of Object.entries(parsed.days)) {
+                if (DATE_KEY_RE.test(k)) days[k] = sanitizeDayRecord(k, v);
+              }
+            }
+            return { firstUseDate, pomodoros, days };
+          }
+        } catch {}
+      }
+      const initial = { firstUseDate: getTodayKey(), pomodoros: [], days: {} };
+      safeStorage.set(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    function saveLocalState() {
+      safeStorage.set(STORAGE_KEY, JSON.stringify({
+        firstUseDate: appState.firstUseDate,
+        pomodoros: appState.pomodoros,
+        days: appState.days
+      }));
+    }
+
+    function loadDriveVaultLocal() {
+      const raw = safeStorage.get(VAULT_KEY);
+      if (!raw) return { scriptUrl: '', secretKey: '' };
+      try {
+        const p = JSON.parse(raw);
+        if (p && isSafeAppsScriptUrl(p.scriptUrl) && typeof p.secretKey === 'string' && p.secretKey.length >= 12) {
+          return { scriptUrl: p.scriptUrl.trim(), secretKey: p.secretKey };
+        }
+      } catch {}
+      return { scriptUrl: '', secretKey: '' };
+    }
+
+    function saveDriveVaultLocal(vault) {
+      if (vault && isSafeAppsScriptUrl(vault.scriptUrl) && vault.secretKey && vault.secretKey.length >= 12) {
+        safeStorage.set(VAULT_KEY, JSON.stringify({ scriptUrl: vault.scriptUrl.trim(), secretKey: vault.secretKey }));
+      } else {
+        safeStorage.remove(VAULT_KEY);
+      }
+    }
+
+    function loadActiveSession() {
+      const raw = safeStorage.get(ACTIVE_KEY);
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch { return null; }
+    }
+
+    function saveActiveSessionLocal(session) {
+      if (session) safeStorage.set(ACTIVE_KEY, JSON.stringify(session));
+      else safeStorage.remove(ACTIVE_KEY);
+    }
+
+    const appState = {
+      ...loadLocalState(),
+      activeSession: loadActiveSession(),
+      driveVault: loadDriveVaultLocal(),
+      currentView: 'today',
+      selectedYear: new Date().getFullYear(),
+      selectedMonth: new Date().getMonth(),
+      selectedWeekStart: toDateKey(getMondayOfWeek(new Date())),
+      checkinDraft: { q1: null, q2: null, q3: null },
+      cloudConfigured: false,
+      driveConfigured: false,
+      user: null,
+      authMode: 'signin',
+      pendingSleepSlot: null
+    };
+
+    function getDayRecord(dateKey) { return appState.days[dateKey] || { sleep: {}, videos: {} }; }
+    function ensureDayRecord(dateKey) {
+      if (!appState.days[dateKey]) appState.days[dateKey] = { sleep: {}, videos: {} };
+      if (!appState.days[dateKey].sleep) appState.days[dateKey].sleep = {};
+      if (!appState.days[dateKey].videos) appState.days[dateKey].videos = {};
+      return appState.days[dateKey];
+    }
+
+    // =========================================================================
+    // 6. TOAST & 4 DISTINCT 10-SECOND AUDIO ALARMS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    let audioCtx = null;
+    function ensureAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playStudyDoneAlarm() {
+      const ctx = ensureAudioCtx(); if (!ctx) return;
+      const now = ctx.currentTime + 0.04, notes = [523.25, 659.25, 783.99, 1046.5];
+      for (let cycle = 0; cycle < 5; cycle++) {
+        const base = now + cycle * 2.0;
+        notes.forEach((freq, idx) => {
+          const start = base + idx * 0.28;
+          const osc = ctx.createOscillator(), osc2 = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc2.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start); osc2.frequency.setValueAtTime(freq * 2, start);
+          gain.gain.setValueAtTime(0.0001, start); gain.gain.linearRampToValueAtTime(0.24, start + 0.02); gain.gain.exponentialRampToValueAtTime(0.0008, start + 1.25);
+          osc.connect(gain); osc2.connect(gain); gain.connect(ctx.destination);
+          osc.start(start); osc2.start(start); osc.stop(start + 1.3); osc2.stop(start + 1.3);
+        });
+      }
+    }
+
+    function playRestDoneAlarm() {
+      const ctx = ensureAudioCtx(); if (!ctx) return;
+      const now = ctx.currentTime + 0.04;
+      for (let cycle = 0; cycle < 8; cycle++) {
+        const base = now + cycle * 1.25;
+        [880, 1318.51].forEach((freq, i) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = i === 0 ? 'triangle' : 'sine'; osc.frequency.setValueAtTime(freq, base);
+          gain.gain.setValueAtTime(0.0001, base); gain.gain.linearRampToValueAtTime(0.22, base + 0.012); gain.gain.exponentialRampToValueAtTime(0.0008, base + 0.27);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(base); osc.stop(base + 0.29);
+        });
+        const bStart = base + 0.30;
+        [1174.66, 1760].forEach((freq, i) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = i === 0 ? 'triangle' : 'sine'; osc.frequency.setValueAtTime(freq, bStart);
+          gain.gain.setValueAtTime(0.0001, bStart); gain.gain.linearRampToValueAtTime(0.24, bStart + 0.012); gain.gain.exponentialRampToValueAtTime(0.0008, bStart + 0.36);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(bStart); osc.stop(bStart + 0.38);
+        });
+      }
+    }
+
+    function playSleepAlarmSound() {
+      const ctx = ensureAudioCtx(); if (!ctx) return;
+      const now = ctx.currentTime + 0.04, notes = [392.0, 329.63, 261.63];
+      for (let cycle = 0; cycle < 4; cycle++) {
+        const base = now + cycle * 2.5;
+        notes.forEach((freq, idx) => {
+          const start = base + idx * 0.48;
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start); gain.gain.linearRampToValueAtTime(0.28, start + 0.03); gain.gain.exponentialRampToValueAtTime(0.0008, start + 1.4);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(start + 1.45);
+        });
+      }
+    }
+
+    function playWakeAlarmSound() {
+      const ctx = ensureAudioCtx(); if (!ctx) return;
+      const now = ctx.currentTime + 0.04;
+      const pulses = [[0.0, 1046.5], [0.20, 1318.51], [0.40, 1567.98]];
+      for (let cycle = 0; cycle < 10; cycle++) {
+        const base = now + cycle * 1.0;
+        pulses.forEach(([off, freq]) => {
+          const start = base + off;
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start); gain.gain.linearRampToValueAtTime(0.30, start + 0.01); gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(start + 0.20);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. NATIVE ANDROID EXACT ALARMS + WAKE LOCK + DESKTOP NOTIFICATIONS
+    // =========================================================================
+    let wakeLockSentinel = null;
+    async function acquireWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (!wakeLockSentinel) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+        }
+      } catch {}
+    }
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch {} wakeLockSentinel = null; }
+    }
+
+    async function initNativeAlarmChannels() {
+      if (!isCapacitorNative || !NativeLocalNotif) return;
+      try {
+        await NativeLocalNotif.requestPermissions();
+        const channels = [
+          { id: 'sankalp_study_v1', name: 'Pomodoro Study Complete (10s)', sound: 'study_done.wav' },
+          { id: 'sankalp_rest_v1', name: 'Pomodoro Rest Complete (10s)', sound: 'rest_done.wav' },
+          { id: 'sankalp_sleep_v1', name: 'Bedtime Sleep Alarm (11:00-11:15 PM)', sound: 'sleep_alarm.wav' },
+          { id: 'sankalp_wake_v1', name: 'Morning Wake-Up Alarm (5:00-5:30 AM)', sound: 'wake_alarm.wav' }
+        ];
+        for (const ch of channels) {
+          await NativeLocalNotif.createChannel({
+            id: ch.id, name: ch.name, description: ch.name, sound: ch.sound,
+            importance: 5, visibility: 1, vibration: true
+          });
+        }
+      } catch (e) { console.warn('Native channel setup:', e); }
+    }
+
+    async function cancelNativePomodoroAlarms() {
+      if (!isCapacitorNative || !NativeLocalNotif) return;
+      try { await NativeLocalNotif.cancel({ notifications: [{ id: 1001 }, { id: 1002 }] }); } catch {}
+    }
+
+    async function scheduleNativeAlarmsForSession(session) {
+      if (!isCapacitorNative || !NativeLocalNotif) return;
+      await cancelNativePomodoroAlarms();
+      if (!session || session.isPaused || session.status !== 'running') return;
+      const now = Date.now(), notifications = [];
+      if (session.phase === 'study') {
+        const studyEndAt = session.phaseStartedAt + session.studyDurationMs + session.studyPauseMs;
+        const restEndAt = studyEndAt + session.restDurationMs;
+        if (studyEndAt > now + 1500) {
+          notifications.push({
+            id: 1001, title: 'Sankalp — 50 Min Study Complete!',
+            body: `10 min Rest started for "${session.name.slice(0, 60)}".`,
+            channelId: 'sankalp_study_v1', sound: 'study_done.wav',
+            schedule: { at: new Date(studyEndAt), allowWhileIdle: true }
+          });
+        }
+        if (restEndAt > now + 2000) {
+          notifications.push({
+            id: 1002, title: 'Sankalp — Rest Over! Complete Check-In',
+            body: 'Open Sankalp now to lock your Pomodoro accountability check-in.',
+            channelId: 'sankalp_rest_v1', sound: 'rest_done.wav',
+            schedule: { at: new Date(restEndAt), allowWhileIdle: true }
+          });
+        }
+      } else if (session.phase === 'rest') {
+        const restEndAt = session.phaseStartedAt + session.restDurationMs + session.restPauseMs;
+        if (restEndAt > now + 1500) {
+          notifications.push({
+            id: 1002, title: 'Sankalp — Rest Over! Complete Check-In',
+            body: 'Open Sankalp now to lock your Pomodoro accountability check-in.',
+            channelId: 'sankalp_rest_v1', sound: 'rest_done.wav',
+            schedule: { at: new Date(restEndAt), allowWhileIdle: true }
+          });
+        }
+      }
+      if (notifications.length) { try { await NativeLocalNotif.schedule({ notifications }); } catch {} }
+    }
+
+    async function syncNativeSleepWakeAlarms() {
+      if (!isCapacitorNative || !NativeLocalNotif) return;
+      const cancelIds = [];
+      for (let d = 0; d < 3; d++) {
+        for (let m = 0; m < 4; m++) cancelIds.push({ id: 2000 + d * 10 + m });
+        for (let m = 0; m < 7; m++) cancelIds.push({ id: 3000 + d * 10 + m });
+      }
+      try { await NativeLocalNotif.cancel({ notifications: cancelIds }); } catch {}
+
+      const now = new Date(), nowMs = now.getTime(), notifications = [];
+      for (let dayOffset = 0; dayOffset < 3; dayOffset++) {
+        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
+        const key = toDateKey(target), rec = getDayRecord(key);
+
+        if (!rec.sleep?.nightAt) {
+          [0, 5, 10, 15].forEach((min, idx) => {
+            const dt = new Date(target.getFullYear(), target.getMonth(), target.getDate(), 23, min, 0);
+            if (dt.getTime() > nowMs + 3000) {
+              notifications.push({
+                id: 2000 + dayOffset * 10 + idx,
+                title: idx === 0 ? 'Sankalp — Time to Sleep (11:00 PM)' : `Sankalp — Sleep Reminder (+${min}m)`,
+                body: 'Confirm "Going to sleep" & Night Video before 11:15 PM.',
+                channelId: 'sankalp_sleep_v1', sound: 'sleep_alarm.wav',
+                schedule: { at: dt, allowWhileIdle: true }
+              });
+            }
+          });
+        }
+
+        if (!rec.sleep?.morningAt) {
+          [0, 5, 10, 15, 20, 25, 30].forEach((min, idx) => {
+            const dt = new Date(target.getFullYear(), target.getMonth(), target.getDate(), 5, min, 0);
+            if (dt.getTime() > nowMs + 3000) {
+              notifications.push({
+                id: 3000 + dayOffset * 10 + idx,
+                title: idx === 0 ? 'Sankalp — WAKE UP! (5:00 AM)' : `Sankalp — WAKE UP REPEAT (5:${pad2(min)} AM)`,
+                body: 'Confirm "I\'m Awake" before 5:30 AM (Morning Video opens 5:30–5:45 AM).',
+                channelId: 'sankalp_wake_v1', sound: 'wake_alarm.wav',
+                schedule: { at: dt, allowWhileIdle: true }
+              });
+            }
+          });
+        }
+      }
+      if (notifications.length) { try { await NativeLocalNotif.schedule({ notifications }); } catch {} }
+    }
+
+    function sendDesktopNotification(title, body) {
+      if (isCapacitorNative) return;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body, icon: './icon-192.png', badge: './icon-192.png', requireInteraction: true }); } catch {}
+      }
+    }
+
+    async function requestNotificationAccess() {
+      if (isCapacitorNative && NativeLocalNotif) {
+        const res = await NativeLocalNotif.requestPermissions();
+        if (typeof NativeLocalNotif.checkExactNotificationSetting === 'function') {
+          try {
+            const exact = await NativeLocalNotif.checkExactNotificationSetting();
+            if (exact && exact.exact_alarm !== 'granted' && typeof NativeLocalNotif.changeExactNotificationSetting === 'function') {
+              await NativeLocalNotif.changeExactNotificationSetting();
+            }
+          } catch {}
+        }
+        syncNativeSleepWakeAlarms();
+        updateNotifStatusUI();
+        showToast(res.display === 'granted' ? 'Android exact alarms enabled!' : 'Enable notifications in Android Settings');
+        return;
+      }
+      if (!('Notification' in window)) { showToast('Desktop notifications not supported.'); return; }
+      const perm = await Notification.requestPermission();
+      updateNotifStatusUI();
+      showToast(perm === 'granted' ? 'Desktop notifications enabled!' : 'Notification permission not granted.');
+    }
+
+    function updateNotifStatusUI() {
+      const sub = document.getElementById('notifStatusSub');
+      const btn = document.getElementById('enableNotifBtn');
+      if (isCapacitorNative) { sub.textContent = 'Native Android 50/10 & 5-min repeat Sleep/Wake alarms active'; btn.textContent = 'Verify'; return; }
+      if (!('Notification' in window)) { sub.textContent = 'Not supported in this browser'; btn.disabled = true; return; }
+      if (Notification.permission === 'granted') { sub.textContent = 'Desktop alerts active (rings even when minimized)'; btn.textContent = 'Active'; }
+      else if (Notification.permission === 'denied') { sub.textContent = 'Blocked in browser site settings'; btn.textContent = 'Blocked'; }
+      else { sub.textContent = 'Allow Windows/Desktop pop-up alerts'; btn.textContent = 'Enable'; }
+    }
+
+    // Live Clock Watcher (Sleep/Wake 5-min repeating alarms + Video Window auto-refresh)
+    const firedAlarmMarks = new Set();
+    let lastWindowUiBucket = '';
+
+    function checkSleepWakeClockTick() {
+      const now = new Date();
+      const todayKey = getTodayKey();
+      const rec = getDayRecord(todayKey);
+      const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+
+      const bucket = [
+        todayKey,
+        isInWakeWindow(now), isPastWakeWindow(now),
+        isInSleepWindow(now), isPastSleepWindow(now),
+        isInMorningVideoWindow(now), isPastMorningVideoWindow(now),
+        isInNightVideoWindow(now), isPastNightVideoWindow(now)
+      ].join('_');
+
+      if (bucket !== lastWindowUiBucket) {
+        lastWindowUiBucket = bucket;
+        if (appState.currentView === 'today') renderCurrentView(false);
+      }
+
+      const banner = document.getElementById('liveAlarmBanner');
+      const titleEl = document.getElementById('liveAlarmTitle');
+      const subEl = document.getElementById('liveAlarmSub');
+      const actBtn = document.getElementById('liveAlarmActionBtn');
+
+      if (h === 5 && m <= 30 && !rec.sleep?.morningAt) {
+        banner.classList.add('show');
+        titleEl.textContent = '☀️ Morning Wake-Up Alarm (5:00 – 5:30 AM)';
+        subEl.textContent = 'Tap "I\'m Awake" before 5:30 AM. Missed alarms repeat every 5 minutes.';
+        actBtn.textContent = "I'm Awake";
+        actBtn.onclick = () => openSleepOathModal('morning');
+        if (m % 5 === 0 && s <= 2) {
+          const mark = `wake_${todayKey}_${m}`;
+          if (!firedAlarmMarks.has(mark)) {
+            firedAlarmMarks.add(mark);
+            playWakeAlarmSound();
+            sendDesktopNotification('Sankalp — WAKE UP! (5:00–5:30 AM)', 'Confirm "I\'m Awake" now. Repeats every 5 minutes if missed.');
+          }
+        }
+        return;
+      }
+
+      if (h === 23 && m <= 15 && !rec.sleep?.nightAt) {
+        banner.classList.add('show');
+        titleEl.textContent = '🌙 Bedtime Sleep Alarm (11:00 – 11:15 PM)';
+        subEl.textContent = 'Tap "Going to sleep" before 11:15 PM. Missed alarms repeat every 5 minutes.';
+        actBtn.textContent = 'Going to sleep';
+        actBtn.onclick = () => openSleepOathModal('night');
+        if (m % 5 === 0 && s <= 2) {
+          const mark = `sleep_${todayKey}_${m}`;
+          if (!firedAlarmMarks.has(mark)) {
+            firedAlarmMarks.add(mark);
+            playSleepAlarmSound();
+            sendDesktopNotification('Sankalp — Bedtime! (11:00–11:15 PM)', 'Confirm "Going to sleep" now. Repeats every 5 minutes if missed.');
+          }
+        }
+        return;
+      }
+
+      banner.classList.remove('show');
+    }
+
+    // =========================================================================
+    // 8. SLEEP DISCIPLINE STATUS & DOT LOGIC
+    // =========================================================================
+    function getSleepDayStatus(dateKey) {
+      const todayKey = getTodayKey();
+      if (dateKey > todayKey) return 'none';
+      const rec = getDayRecord(dateKey);
+      const hasMorning = !!(rec.sleep && rec.sleep.morningAt);
+      const hasNight = !!(rec.sleep && rec.sleep.nightAt);
+      const hasAnyData = hasMorning || hasNight || getPomodorosForDate(dateKey).length > 0 || !!(rec.videos?.morning || rec.videos?.night);
+
+      if (dateKey < appState.firstUseDate && !hasAnyData) return 'none';
+      if (hasMorning && hasNight) return 'disciplined';
+      if (dateKey < todayKey) return 'undisciplined';
+
+      const now = new Date();
+      if (!hasMorning && isPastWakeWindow(now)) return 'undisciplined';
+      if (!hasNight && isPastSleepWindow(now)) return 'undisciplined';
+      return 'pending';
+    }
+
+    function renderSleepDotHtml(dateKey, surfaceType = 'neutral', extraClass = '') {
+      const status = getSleepDayStatus(dateKey);
+      if (status === 'disciplined') return `<span class="sleep-dot disciplined ${extraClass}" title="Sleep Disciplined (Morning & Night ✓)"></span>`;
+      if (status === 'undisciplined') {
+        const dotCls = surfaceType === 'red' ? 'undisciplined-black' : 'undisciplined-red';
+        return `<span class="sleep-dot ${dotCls} ${extraClass}" title="Sleep Undisciplined"></span>`;
+      }
+      return '';
+    }
+
+    function openSleepOathModal(slot) {
+      const todayKey = getTodayKey(), rec = getDayRecord(todayKey);
+      if (slot === 'morning') {
+        if (rec.sleep?.morningAt) { showToast('Morning wake-up already locked for today.'); return; }
+        if (!isInWakeWindow()) { showToast('Only active between 5:00 AM – 5:30 AM.'); return; }
+      } else {
+        if (rec.sleep?.nightAt) { showToast('Bedtime already locked for today.'); return; }
+        if (!isInSleepWindow()) { showToast('Only active between 11:00 PM – 11:15 PM.'); return; }
+      }
+      appState.pendingSleepSlot = slot;
+      document.getElementById('sleepOathModalTitle').textContent =
+        slot === 'morning' ? 'Morning Wake-Up Check (5:00 – 5:30 AM)' : 'Night Bedtime Check (11:00 – 11:15 PM)';
+      document.getElementById('sleepOathSub').textContent =
+        slot === 'morning' ? 'One-time permanent lock for today. Remaining 5-min wake alarms will stop.' : 'One-time permanent lock for tonight. Remaining 5-min bedtime alarms will stop.';
+      document.getElementById('confirmSleepOathBtn').textContent = slot === 'morning' ? "I'm Awake" : 'Going to sleep';
+      openModal('sleepOathModal');
+    }
+
+    document.getElementById('closeSleepOathBtn').addEventListener('click', () => closeModal('sleepOathModal'));
+    document.getElementById('confirmSleepOathBtn').addEventListener('click', () => {
+      const slot = appState.pendingSleepSlot;
+      if (!slot) return;
+      const todayKey = getTodayKey(), rec = ensureDayRecord(todayKey), now = Date.now();
+      if (slot === 'morning') {
+        if (!isInWakeWindow()) { showToast('Window closed (5:00 – 5:30 AM).'); closeModal('sleepOathModal'); return; }
+        rec.sleep.morningAt = now; rec.sleep.morningDisciplined = true;
+      } else {
+        if (!isInSleepWindow()) { showToast('Window closed (11:00 – 11:15 PM).'); closeModal('sleepOathModal'); return; }
+        rec.sleep.nightAt = now; rec.sleep.nightDisciplined = true;
+      }
+      saveLocalState();
+      pushDayRecordToCloud(todayKey, rec);
+      syncNativeSleepWakeAlarms();
+      closeModal('sleepOathModal');
+      document.getElementById('liveAlarmBanner').classList.remove('show');
+      renderCurrentView(false);
+      showToast(slot === 'morning' ? '☀️ Wake-Up locked as Disciplined!' : '🌙 Bedtime locked as Disciplined! Good night.');
+    });
+
+    // =========================================================================
+    // 9. STRICT 60-90 SEC VIDEO RECORDER + HARDENED PRIVATE GOOGLE DRIVE VAULT
+    // =========================================================================
+    function isDriveBridgeConfigured() {
+      const v = appState.driveVault;
+      return !!(v && isSafeAppsScriptUrl(v.scriptUrl) && typeof v.secretKey === 'string' && v.secretKey.length >= 12);
+    }
+
+    function updateDriveStatusUI() {
+      appState.driveConfigured = isDriveBridgeConfigured();
+      const sub = document.getElementById('driveBridgeStatusSub');
+      const btn = document.getElementById('openDriveVaultBtn');
+      if (appState.driveConfigured) {
+        sub.textContent = 'Connected & Protected (Private Drive Vault + Token Auth)';
+        btn.textContent = 'Manage';
+      } else {
+        sub.textContent = 'Not configured (stored privately in Firebase Vault, never in GitHub)';
+        btn.textContent = 'Configure';
+      }
+    }
+
+    async function callDriveBridge(payloadObj, timeoutMs = 45000) {
+      if (!isDriveBridgeConfigured()) throw new Error('Drive Vault not configured.');
+      if (!appState.user || typeof appState.user.getIdToken !== 'function') {
+        throw new Error('Sign in with Firebase first to authenticate your Drive Vault.');
+      }
+      const idToken = await appState.user.getIdToken();
+      const controller = new AbortController();
+      const tId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(appState.driveVault.scriptUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            ...payloadObj,
+            secret: appState.driveVault.secretKey,
+            idToken
+          })
+        });
+        const data = await resp.json();
+        if (!data || !data.ok) throw new Error(data?.error || 'Drive Bridge rejected request.');
+        return data;
+      } finally {
+        clearTimeout(tId);
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = String(reader.result || '');
+          const idx = dataUrl.indexOf(',');
+          resolve(idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function base64ToBlob(b64, mimeType) {
+      const binStr = atob(b64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      return new Blob([bytes], { type: mimeType || 'video/webm' });
+    }
+
+    let recState = {
+      slot: null, facingMode: 'user', stream: null, recorder: null,
+      chunks: [], blob: null, mimeType: 'video/webm', previewUrl: null,
+      startedAt: null, startedInsideWindow: false, durationSec: 0, tickTimer: null
+    };
+
+    function pickBestVideoMime() {
+      const candidates = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
+      if (typeof MediaRecorder === 'undefined') return '';
+      return candidates.find((c) => MediaRecorder.isTypeSupported(c)) || '';
+    }
+
+    async function startCameraStream() {
+      stopCameraStream();
+      const liveEl = document.getElementById('recLiveVideo');
+      liveEl.classList.toggle('mirrored', recState.facingMode === 'user');
+      try {
+        recState.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: recState.facingMode, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } },
+          audio: true
+        });
+        liveEl.srcObject = recState.stream;
+        await liveEl.play().catch(() => {});
+        return true;
+      } catch {
+        showToast('Camera/Microphone permission denied or unavailable.');
+        return false;
+      }
+    }
+
+    function stopCameraStream() {
+      if (recState.stream) { recState.stream.getTracks().forEach((t) => t.stop()); recState.stream = null; }
+      const liveEl = document.getElementById('recLiveVideo');
+      if (liveEl) liveEl.srcObject = null;
+    }
+
+    function cleanupRecorderModal() {
+      clearInterval(recState.tickTimer); recState.tickTimer = null;
+      if (recState.recorder && recState.recorder.state === 'recording') { try { recState.recorder.stop(); } catch {} }
+      stopCameraStream();
+      if (recState.previewUrl) { URL.revokeObjectURL(recState.previewUrl); recState.previewUrl = null; }
+      recState.blob = null; recState.chunks = []; recState.startedInsideWindow = false;
+    }
+
+    async function openVideoRecorderModal(slot) {
+      if (slot !== 'morning' && slot !== 'night') return;
+      const todayKey = getTodayKey(), rec = getDayRecord(todayKey);
+      if (rec.videos?.[slot]?.locked) { showToast('This video is already permanently locked for today.'); return; }
+      if (!isInVideoWindow(slot)) {
+        showToast(slot === 'morning' ? 'Morning Plan video only records between 5:30 AM – 5:45 AM.' : 'Night Review video only records between 11:00 PM – 11:15 PM.');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Camera recording is not supported in this browser.');
+        return;
+      }
+
+      recState.slot = slot;
+      document.getElementById('recModalTitle').textContent =
+        slot === 'morning' ? 'Morning Plan Video (5:30–5:45 AM)' : 'Night Review Video (11:00–11:15 PM)';
+      document.getElementById('recHintText').textContent =
+        slot === 'morning' ? 'Tell your plan for today. Save unlocks at 60s and auto-stops at 90s.' : 'Tell what you accomplished today. Save unlocks at 60s and auto-stops at 90s.';
+      document.getElementById('recTimerText').textContent = '00:00 / 01:30';
+      document.getElementById('recProgressFill').style.width = '0%';
+      document.getElementById('recDot').classList.remove('live');
+      document.getElementById('recLiveVideo').style.display = 'block';
+      document.getElementById('recPreviewVideo').style.display = 'none';
+      document.getElementById('recLiveControls').style.display = 'flex';
+      document.getElementById('recPreviewControls').style.display = 'none';
+      document.getElementById('startRecBtn').style.display = 'inline-flex';
+      document.getElementById('stopRecBtn').style.display = 'none';
+      document.getElementById('flipCamBtn').disabled = false;
+      // BUG FIX: Always re-enable preview buttons on modal open!
+      document.getElementById('lockSaveVideoBtn').disabled = false;
+      document.getElementById('retakeVideoBtn').disabled = false;
+      document.getElementById('uploadStatusText').textContent = '';
+
+      openModal('videoRecorderModal');
+      const ok = await startCameraStream();
+      if (!ok) closeModal('videoRecorderModal');
+    }
+
+    document.getElementById('closeRecModalBtn').addEventListener('click', () => { cleanupRecorderModal(); closeModal('videoRecorderModal'); });
+    document.getElementById('flipCamBtn').addEventListener('click', async () => {
+      recState.facingMode = recState.facingMode === 'user' ? 'environment' : 'user';
+      await startCameraStream();
+    });
+
+    document.getElementById('startRecBtn').addEventListener('click', () => {
+      if (!recState.stream || !recState.slot) return;
+      if (!isInVideoWindow(recState.slot)) {
+        showToast('Recording window has closed.');
+        cleanupRecorderModal(); closeModal('videoRecorderModal'); return;
+      }
+
+      const mime = pickBestVideoMime();
+      recState.chunks = [];
+      recState.mimeType = mime || 'video/webm';
+      recState.startedInsideWindow = true;
+
+      try {
+        const opts = { videoBitsPerSecond: 450000, audioBitsPerSecond: 64000 };
+        if (mime) opts.mimeType = mime;
+        recState.recorder = new MediaRecorder(recState.stream, opts);
+      } catch {
+        recState.recorder = new MediaRecorder(recState.stream);
+      }
+
+      recState.recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recState.chunks.push(e.data); };
+      recState.recorder.onstop = () => {
+        clearInterval(recState.tickTimer); recState.tickTimer = null;
+        document.getElementById('recDot').classList.remove('live');
+        if (!recState.chunks.length) return;
+
+        recState.blob = new Blob(recState.chunks, { type: recState.mimeType });
+        recState.durationSec = Math.min(90, Math.max(60, Math.round((Date.now() - recState.startedAt) / 1000)));
+        stopCameraStream();
+
+        if (recState.previewUrl) URL.revokeObjectURL(recState.previewUrl);
+        recState.previewUrl = URL.createObjectURL(recState.blob);
+        const prevEl = document.getElementById('recPreviewVideo');
+        prevEl.src = recState.previewUrl; prevEl.style.display = 'block';
+        document.getElementById('recLiveVideo').style.display = 'none';
+        document.getElementById('recLiveControls').style.display = 'none';
+        document.getElementById('recPreviewControls').style.display = 'flex';
+        document.getElementById('lockSaveVideoBtn').disabled = false;
+        document.getElementById('retakeVideoBtn').disabled = !isInVideoWindow(recState.slot);
+        document.getElementById('recHintText').textContent =
+          `Recorded ${recState.durationSec}s (${(recState.blob.size / (1024 * 1024)).toFixed(1)} MB). Review below, then Lock & Save.`;
+      };
+
+      recState.startedAt = Date.now();
+      recState.recorder.start(500);
+      document.getElementById('recDot').classList.add('live');
+      document.getElementById('startRecBtn').style.display = 'none';
+      document.getElementById('flipCamBtn').disabled = true;
+      const stopBtn = document.getElementById('stopRecBtn');
+      stopBtn.style.display = 'inline-flex'; stopBtn.disabled = true; stopBtn.textContent = 'Locked (60s left)';
+
+      recState.tickTimer = setInterval(() => {
+        const elapsedSec = (Date.now() - recState.startedAt) / 1000;
+        const clamped = Math.min(90, elapsedSec);
+        document.getElementById('recTimerText').textContent = `${formatDurationMMSS(clamped * 1000)} / 01:30`;
+        document.getElementById('recProgressFill').style.width = `${(clamped / 90) * 100}%`;
+        if (elapsedSec < 60) {
+          stopBtn.disabled = true; stopBtn.textContent = `Locked (${Math.ceil(60 - elapsedSec)}s left)`;
+        } else {
+          stopBtn.disabled = false; stopBtn.textContent = `⏹ Stop & Preview (${Math.floor(elapsedSec)}s)`;
+        }
+        if (elapsedSec >= 90 && recState.recorder && recState.recorder.state === 'recording') {
+          recState.recorder.stop();
+        }
+      }, 200);
+    });
+
+    document.getElementById('stopRecBtn').addEventListener('click', () => {
+      if (recState.recorder && recState.recorder.state === 'recording') recState.recorder.stop();
+    });
+
+    document.getElementById('retakeVideoBtn').addEventListener('click', async () => {
+      const slot = recState.slot;
+      if (!isInVideoWindow(slot)) { showToast('Window closed — cannot retake now.'); return; }
+      cleanupRecorderModal();
+      await openVideoRecorderModal(slot);
+    });
+
+    document.getElementById('lockSaveVideoBtn').addEventListener('click', async () => {
+      if (!recState.blob || !recState.slot) return;
+      if (!recState.startedInsideWindow) { showToast('Recording must start inside the strict window.'); return; }
+      if (recState.blob.size > MAX_VIDEO_UPLOAD_BYTES) {
+        showToast('Video exceeds 24 MB safety limit.'); return;
+      }
+
+      const lockBtn = document.getElementById('lockSaveVideoBtn');
+      const retakeBtn = document.getElementById('retakeVideoBtn');
+      const statusEl = document.getElementById('uploadStatusText');
+      lockBtn.disabled = true; retakeBtn.disabled = true;
+
+      const todayKey = getTodayKey(), slot = recState.slot;
+      const localClipKey = `${todayKey}_${slot}`;
+      const baseMime = recState.mimeType.toLowerCase().includes('mp4') ? 'video/mp4' : 'video/webm';
+
+      try {
+        statusEl.textContent = 'Saving encrypted/private local cache...';
+        await saveVideoBlobLocal(localClipKey, recState.blob);
+
+        let driveFileId = null, driveViewUrl = null;
+        if (isDriveBridgeConfigured() && appState.user) {
+          statusEl.textContent = 'Verifying session & uploading to private Google Drive...';
+          const base64 = await blobToBase64(recState.blob);
+          const data = await callDriveBridge({
+            action: 'upload',
+            dateKey: todayKey,
+            slot,
+            mimeType: baseMime,
+            base64
+          }, 60000);
+          driveFileId = isSafeFileId(data.fileId) ? data.fileId : null;
+          driveViewUrl = isSafeDriveUrl(data.viewUrl) ? data.viewUrl : (driveFileId ? `https://drive.google.com/file/d/${driveFileId}/view` : null);
+        }
+
+        const dayRec = ensureDayRecord(todayKey);
+        dayRec.videos[slot] = {
+          slot, dateKey: todayKey, recordedAt: Date.now(), durationSec: recState.durationSec,
+          mimeType: baseMime, localKey: localClipKey, driveFileId, driveViewUrl, locked: true
+        };
+
+        saveLocalState();
+        pushDayRecordToCloud(todayKey, dayRec);
+        cleanupRecorderModal();
+        closeModal('videoRecorderModal');
+        renderCurrentView(false);
+        showToast(driveFileId ? '🎬 Video locked & saved privately to Google Drive!' : '🎬 Video locked locally (configure Drive Vault in Settings for cross-device playback).');
+      } catch (err) {
+        statusEl.textContent = 'Upload failed: ' + (err?.message || 'Check connection & Drive Vault');
+        lockBtn.disabled = false;
+        retakeBtn.disabled = !isInVideoWindow(slot);
+      }
+    });
+
+    let activePlayerObjectUrl = null;
+    async function openSavedVideoPlayer(dateKey, slot) {
+      if (!DATE_KEY_RE.test(dateKey) || (slot !== 'morning' && slot !== 'night')) return;
+      const rec = getDayRecord(dateKey), vMeta = rec.videos?.[slot];
+      if (!vMeta) { showToast('No video recorded for this slot.'); return; }
+
+      const videoEl = document.getElementById('savedVideoEl');
+      const loadEl = document.getElementById('playerLoadingText');
+      const driveLink = document.getElementById('openInDriveLink');
+
+      if (activePlayerObjectUrl) { URL.revokeObjectURL(activePlayerObjectUrl); activePlayerObjectUrl = null; }
+      videoEl.style.display = 'none'; videoEl.src = '';
+      loadEl.style.display = 'block'; loadEl.textContent = 'Loading video...';
+
+      document.getElementById('playerModalTitle').textContent = slot === 'morning' ? '🌅 Morning Plan Video' : '🌃 Night Review Video';
+      document.getElementById('playerMetaLine').textContent = `${formatPrettyDate(dateKey)} • Recorded at ${formatTime12(vMeta.recordedAt)} • ${vMeta.durationSec}s`;
+
+      if (isSafeDriveUrl(vMeta.driveViewUrl)) {
+        driveLink.href = vMeta.driveViewUrl;
+        driveLink.style.display = 'inline-flex';
+      } else {
+        driveLink.removeAttribute('href');
+        driveLink.style.display = 'none';
+      }
+
+      openModal('videoPlayerModal');
+
+      const localKey = `${dateKey}_${slot}`;
+      let blob = await getVideoBlobLocal(localKey);
+
+      if (!blob && isSafeFileId(vMeta.driveFileId) && isDriveBridgeConfigured() && appState.user) {
+        loadEl.textContent = 'Authenticating & downloading from your private Google Drive...';
+        try {
+          const data = await callDriveBridge({ action: 'fetch', fileId: vMeta.driveFileId }, 60000);
+          if (data.base64) {
+            blob = base64ToBlob(data.base64, data.mimeType || vMeta.mimeType);
+            await saveVideoBlobLocal(localKey, blob);
+          }
+        } catch {
+          loadEl.textContent = 'Tap "Open in Google Drive" below to watch this private clip.';
+          return;
+        }
+      }
+
+      if (blob) {
+        activePlayerObjectUrl = URL.createObjectURL(blob);
+        videoEl.src = activePlayerObjectUrl;
+        loadEl.style.display = 'none'; videoEl.style.display = 'block';
+        videoEl.play().catch(() => {});
+      } else {
+        loadEl.textContent = isSafeDriveUrl(vMeta.driveViewUrl)
+          ? 'Sign in & configure Drive Vault in Settings, or tap "Open in Google Drive".'
+          : 'This video was saved locally on another device without Google Drive sync.';
+      }
+    }
+
+    document.getElementById('closePlayerModalBtn').addEventListener('click', () => {
+      const videoEl = document.getElementById('savedVideoEl');
+      videoEl.pause(); videoEl.src = '';
+      if (activePlayerObjectUrl) { URL.revokeObjectURL(activePlayerObjectUrl); activePlayerObjectUrl = null; }
+      closeModal('videoPlayerModal');
+    });
+
+    // =========================================================================
+    // 10. FIREBASE CLOUD SYNC (POMODOROS + DAYS + PRIVATE DRIVE VAULT)
+    // =========================================================================
+    let fbAuth = null, fbDb = null, fbApi = null;
+    let unsubPomos = null, unsubDays = null, unsubProfile = null, unsubVault = null, unsubActive = null;
+
+    function isFirebaseConfigValid() {
+      const cfg = window.SANKALP_FIREBASE_CONFIG;
+      return !!(cfg && cfg.apiKey && cfg.apiKey !== 'PASTE_HERE' && cfg.projectId && cfg.projectId !== 'PASTE_HERE');
+    }
+
+    function updateSyncStatusUI() {
+      const pill = document.getElementById('syncPillBtn');
+      const pillText = document.getElementById('syncPillText');
+      const accTitle = document.getElementById('settingsAccountTitle');
+      const accSub = document.getElementById('settingsAccountSub');
+      const accBtn = document.getElementById('settingsAuthActionBtn');
+
+      if (!appState.cloudConfigured) {
+        pill.className = 'sync-pill local'; pillText.textContent = 'Local Mode';
+        accTitle.textContent = 'Cloud Sync Not Configured';
+        accSub.textContent = 'Paste Firebase project IDs in www/firebase-config.js';
+        accBtn.textContent = 'Guide'; return;
+      }
+      if (appState.user) {
+        pill.className = 'sync-pill synced'; pillText.textContent = 'Cloud Synced';
+        accTitle.textContent = appState.user.email || 'Signed In';
+        accSub.textContent = 'Live Laptop ↔ Phone sync active';
+        accBtn.textContent = 'Sign Out';
+      } else {
+        pill.className = 'sync-pill local'; pillText.textContent = 'Sign In';
+        accTitle.textContent = 'Not Signed In';
+        accSub.textContent = 'Sign in with Email + Password to sync';
+        accBtn.textContent = 'Sign In';
+      }
+    }
+
+    async function initFirebaseSync() {
+      appState.cloudConfigured = isFirebaseConfigValid();
+      updateSyncStatusUI(); updateDriveStatusUI();
+      if (!appState.cloudConfigured) return;
+
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js')
+        ]);
+        const fbApp = appMod.initializeApp(window.SANKALP_FIREBASE_CONFIG);
+        fbAuth = authMod.getAuth(fbApp);
+        await authMod.setPersistence(fbAuth, authMod.browserLocalPersistence);
+        try {
+          fbDb = fsMod.initializeFirestore(fbApp, {
+            localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() })
+          });
+        } catch { fbDb = fsMod.getFirestore(fbApp); }
+
+        fbApi = { ...authMod, ...fsMod };
+        authMod.onAuthStateChanged(fbAuth, (user) => {
+          appState.user = user || null;
+          updateSyncStatusUI();
+          detachCloudListeners();
+          if (user) { closeModal('authModal'); attachCloudListeners(user.uid); }
+          else openAuthModal();
+        });
+      } catch {
+        showToast('Offline — using local storage until online.');
+      }
+    }
+
+    function detachCloudListeners() {
+      [unsubPomos, unsubDays, unsubProfile, unsubVault, unsubActive].forEach((fn) => { if (fn) fn(); });
+      unsubPomos = unsubDays = unsubProfile = unsubVault = unsubActive = null;
+    }
+
+    function attachCloudListeners(uid) {
+      if (!fbDb || !fbApi) return;
+      const { doc, collection, onSnapshot, setDoc, query, orderBy } = fbApi;
+
+      // Profile
+      const profileRef = doc(fbDb, 'users', uid, 'meta', 'profile');
+      unsubProfile = onSnapshot(profileRef, (snap) => {
+        if (snap.exists()) {
+          const rf = snap.data().firstUseDate;
+          if (DATE_KEY_RE.test(String(rf || '')) && rf < appState.firstUseDate) {
+            appState.firstUseDate = rf; saveLocalState(); renderCurrentView(false);
+          } else if (!rf || appState.firstUseDate < rf) {
+            setDoc(profileRef, { firstUseDate: appState.firstUseDate, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+          }
+        } else {
+          setDoc(profileRef, { firstUseDate: appState.firstUseDate, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+        }
+      });
+
+      // Private Drive Vault (synced privately across Laptop & Phone, NEVER in GitHub!)
+      const vaultRef = doc(fbDb, 'users', uid, 'meta', 'vault');
+      unsubVault = onSnapshot(vaultRef, (snap) => {
+        if (snap.exists()) {
+          const v = snap.data() || {};
+          if (isSafeAppsScriptUrl(v.scriptUrl) && typeof v.secretKey === 'string' && v.secretKey.length >= 12) {
+            appState.driveVault = { scriptUrl: v.scriptUrl.trim(), secretKey: v.secretKey };
+            saveDriveVaultLocal(appState.driveVault);
+            updateDriveStatusUI();
+            renderCurrentView(false);
+          }
+        }
+      });
+
+      // Pomodoros
+      const pomosRef = collection(fbDb, 'users', uid, 'pomodoros');
+      unsubPomos = onSnapshot(query(pomosRef, orderBy('startTime', 'asc')), (snapshot) => {
+        const remoteMap = new Map();
+        snapshot.forEach((d) => {
+          const clean = sanitizePomodoro(d.data());
+          if (clean) remoteMap.set(clean.id, clean);
+        });
+        for (const lp of appState.pomodoros) {
+          if (!remoteMap.has(lp.id)) {
+            setDoc(doc(fbDb, 'users', uid, 'pomodoros', lp.id), lp).catch(() => {});
+            remoteMap.set(lp.id, lp);
+          }
+        }
+        appState.pomodoros = Array.from(remoteMap.values()).sort((a, b) => a.startTime - b.startTime);
+        saveLocalState(); renderCurrentView(false);
+      });
+
+      // Days (Sleep + Videos)
+      const daysRef = collection(fbDb, 'users', uid, 'days');
+      unsubDays = onSnapshot(daysRef, (snapshot) => {
+        const remoteKeys = new Set();
+        snapshot.forEach((d) => {
+          if (!DATE_KEY_RE.test(d.id)) return;
+          remoteKeys.add(d.id);
+          const cleanRemote = sanitizeDayRecord(d.id, d.data());
+          const cur = ensureDayRecord(d.id);
+          cur.sleep = { ...(cur.sleep || {}), ...(cleanRemote.sleep || {}) };
+          cur.videos = { ...(cur.videos || {}), ...(cleanRemote.videos || {}) };
+        });
+        for (const [k, v] of Object.entries(appState.days)) {
+          if (!remoteKeys.has(k) && (Object.keys(v.sleep || {}).length || Object.keys(v.videos || {}).length)) {
+            setDoc(doc(fbDb, 'users', uid, 'days', k), v, { merge: true }).catch(() => {});
+          }
+        }
+        saveLocalState(); syncNativeSleepWakeAlarms(); renderCurrentView(false);
+      });
+
+      // Active Pomodoro Session
+      const activeRef = doc(fbDb, 'users', uid, 'meta', 'activeSession');
+      unsubActive = onSnapshot(activeRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (!data || data.updatedBy === DEVICE_ID) return;
+        if (!data.session) {
+          if (appState.activeSession) {
+            appState.activeSession = null; saveActiveSessionLocal(null);
+            releaseWakeLock(); cancelNativePomodoroAlarms(); closeModal('checkinModal');
+            renderCurrentView(false);
+          }
+        } else {
+          appState.activeSession = data.session; saveActiveSessionLocal(data.session);
+          scheduleNativeAlarmsForSession(data.session);
+          if (data.session.status === 'awaiting_checkin') openCheckinModal();
+          renderCurrentView(false);
+        }
+      });
+    }
+
+    async function pushPomodoroToCloud(pomo) {
+      if (!fbDb || !fbApi || !appState.user) return;
+      try { await fbApi.setDoc(fbApi.doc(fbDb, 'users', appState.user.uid, 'pomodoros', pomo.id), pomo); } catch {}
+    }
+    async function pushDayRecordToCloud(dateKey, rec) {
+      if (!fbDb || !fbApi || !appState.user) return;
+      try { await fbApi.setDoc(fbApi.doc(fbDb, 'users', appState.user.uid, 'days', dateKey), rec, { merge: true }); } catch {}
+    }
+    async function pushVaultToCloud(vault) {
+      if (!fbDb || !fbApi || !appState.user) return;
+      try { await fbApi.setDoc(fbApi.doc(fbDb, 'users', appState.user.uid, 'meta', 'vault'), { ...vault, updatedAt: Date.now() }); } catch {}
+    }
+    async function pushActiveSessionToCloud(session) {
+      if (!fbDb || !fbApi || !appState.user) return;
+      try {
+        await fbApi.setDoc(fbApi.doc(fbDb, 'users', appState.user.uid, 'meta', 'activeSession'), {
+          session: session || null, updatedBy: DEVICE_ID, updatedAt: Date.now()
+        });
+      } catch {}
+    }
+
+    // =========================================================================
+    // 11. 4-TIER DAY COLOR LOGIC & STRICT 50/10 POMODORO ENGINE
+    // =========================================================================
+    function getPomodorosForDate(dateKey) { return appState.pomodoros.filter((p) => p.dateKey === dateKey); }
+    function getGreenCountForDate(dateKey) { return appState.pomodoros.filter((p) => p.dateKey === dateKey && p.isGreen).length; }
+
+    function getDayTier(dateKey) {
+      const today = getTodayKey();
+      if (dateKey > today) return { key: 'future', label: 'Upcoming', boxClass: 'box-future', badgeClass: 'neutral' };
+      const greenCount = getGreenCountForDate(dateKey);
+      const totalCount = getPomodorosForDate(dateKey).length;
+      if (dateKey < appState.firstUseDate && totalCount === 0) {
+        return { key: 'neutral', label: 'Pre-Start', boxClass: 'box-neutral', badgeClass: 'neutral' };
+      }
+      if (greenCount >= 12) return { key: 'green', label: 'Green Day (12+ hrs)', boxClass: 'box-green', badgeClass: 'green' };
+      if (greenCount >= 8) return { key: 'yellow', label: 'Yellow Day (8–11 hrs)', boxClass: 'box-yellow', badgeClass: 'yellow' };
+      if (greenCount >= 4) return { key: 'choc', label: 'Light Chocolate (4–7 hrs)', boxClass: 'box-choc', badgeClass: 'choc' };
+      return { key: 'black', label: 'Deep Black (0–3 hrs)', boxClass: 'box-black', badgeClass: 'black' };
+    }
+
+    function computeLivePauseMs(session, now = Date.now()) {
+      let studyPause = session.studyPauseMs || 0, restPause = session.restPauseMs || 0;
+      if (session.isPaused && session.pausedAt) {
+        const extra = Math.max(0, now - session.pausedAt);
+        if (session.phase === 'study') studyPause += extra; else restPause += extra;
+      }
+      return { studyPause, restPause, totalPause: studyPause + restPause };
+    }
+
+    let timerInterval = null;
+
+    function startNewPomodoro(name) {
+      ensureAudioCtx();
+      const now = Date.now();
+      const session = {
+        id: 'pomo_' + now + '_' + Math.random().toString(36).slice(2, 6),
+        dateKey: getTodayKey(), name: name.trim(), startTime: now, endTime: null,
+        phase: 'study', studyDurationMs: 50 * 60 * 1000, restDurationMs: 10 * 60 * 1000,
+        phaseStartedAt: now, isPaused: false, pausedAt: null,
+        studyPauseMs: 0, restPauseMs: 0, status: 'running'
+      };
+      appState.activeSession = session;
+      saveActiveSessionLocal(session); pushActiveSessionToCloud(session);
+      acquireWakeLock(); scheduleNativeAlarmsForSession(session); startTimerLoop();
+      renderCurrentView(false);
+      showToast('50-min Study Pomodoro started!');
+    }
+
+    function togglePauseActivePomodoro() {
+      const s = appState.activeSession;
+      if (!s || s.status !== 'running') return;
+      ensureAudioCtx();
+      const now = Date.now();
+      if (!s.isPaused) {
+        s.isPaused = true; s.pausedAt = now; cancelNativePomodoroAlarms();
+        showToast('Pomodoro paused — pause duration is being recorded.');
+      } else {
+        const delta = Math.max(0, now - (s.pausedAt || now));
+        if (s.phase === 'study') s.studyPauseMs += delta; else s.restPauseMs += delta;
+        s.isPaused = false; s.pausedAt = null; scheduleNativeAlarmsForSession(s);
+        showToast('Pomodoro resumed.');
+      }
+      saveActiveSessionLocal(s); pushActiveSessionToCloud(s);
+      renderTimerDynamicElements(); renderCurrentView(false);
+    }
+
+    function discardActivePomodoro() {
+      appState.activeSession = null; saveActiveSessionLocal(null); pushActiveSessionToCloud(null);
+      releaseWakeLock(); cancelNativePomodoroAlarms(); stopTimerLoop();
+      closeModal('emergencyCancelModal'); closeModal('checkinModal');
+      renderCurrentView(false); showToast('Pomodoro discarded completely.');
+    }
+
+    function evaluateActiveSessionTick() {
+      const s = appState.activeSession;
+      if (!s) { stopTimerLoop(); return; }
+      if (s.status === 'awaiting_checkin') { stopTimerLoop(); openCheckinModal(); return; }
+      if (s.isPaused) { renderTimerDynamicElements(); return; }
+
+      const now = Date.now();
+      if (s.phase === 'study') {
+        const studyEndAt = s.phaseStartedAt + s.studyDurationMs + s.studyPauseMs;
+        if (now >= studyEndAt) {
+          const restEndAt = studyEndAt + s.restDurationMs;
+          // BUG FIX: If BOTH Study and Rest finished while asleep, jump cleanly to check-in without overlapping Alarm 1 + Alarm 2
+          if (now >= restEndAt) {
+            s.phase = 'rest'; s.phaseStartedAt = studyEndAt; s.endTime = restEndAt; s.status = 'awaiting_checkin';
+            saveActiveSessionLocal(s); pushActiveSessionToCloud(s);
+            releaseWakeLock(); cancelNativePomodoroAlarms(); stopTimerLoop();
+            playRestDoneAlarm();
+            sendDesktopNotification('Sankalp — Pomodoro Finished! Check-In Ready', 'Answer the 3 accountability questions to lock your Pomodoro.');
+            openCheckinModal(); renderCurrentView(false);
+            return;
+          }
+          s.phase = 'rest'; s.phaseStartedAt = studyEndAt;
+          saveActiveSessionLocal(s); pushActiveSessionToCloud(s);
+          playStudyDoneAlarm();
+          sendDesktopNotification('Sankalp — 50 Min Study Complete!', `10 min Rest started for "${s.name.slice(0, 60)}".`);
+          showToast('🔔 50 min Study complete! 10 min Rest started.');
+          renderCurrentView(false);
+          return;
+        }
+      } else if (s.phase === 'rest') {
+        const restEndAt = s.phaseStartedAt + s.restDurationMs + s.restPauseMs;
+        if (now >= restEndAt) {
+          s.endTime = restEndAt; s.status = 'awaiting_checkin';
+          saveActiveSessionLocal(s); pushActiveSessionToCloud(s);
+          releaseWakeLock(); cancelNativePomodoroAlarms(); stopTimerLoop();
+          playRestDoneAlarm();
+          sendDesktopNotification('Sankalp — Rest Complete! Check-In Ready', 'Answer the 3 accountability questions to lock your Pomodoro.');
+          openCheckinModal(); renderCurrentView(false);
+          return;
+        }
+      }
+      renderTimerDynamicElements();
+    }
+
+    function startTimerLoop() {
+      stopTimerLoop();
+      if (!appState.activeSession) return;
+      timerInterval = setInterval(evaluateActiveSessionTick, 250);
+      evaluateActiveSessionTick();
+    }
+    function stopTimerLoop() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+
+    function renderTimerDynamicElements() {
+      const s = appState.activeSession;
+      if (!s || appState.currentView !== 'today') return;
+      const digitsEl = document.getElementById('liveTimerDigits');
+      if (!digitsEl) return;
+
+      const now = Date.now(), effectiveNow = s.isPaused && s.pausedAt ? s.pausedAt : now;
+      const phaseDuration = s.phase === 'study' ? s.studyDurationMs : s.restDurationMs;
+      const phasePause = s.phase === 'study' ? s.studyPauseMs : s.restPauseMs;
+      const elapsed = Math.max(0, effectiveNow - s.phaseStartedAt - phasePause);
+      digitsEl.textContent = formatDurationMMSS(Math.max(0, phaseDuration - elapsed));
+
+      const ringFg = document.getElementById('liveRingFg');
+      if (ringFg) {
+        const circ = 2 * Math.PI * 92;
+        ringFg.style.strokeDasharray = `${circ}`;
+        ringFg.style.strokeDashoffset = `${circ * (1 - Math.min(1, elapsed / phaseDuration))}`;
+      }
+
+      const pauses = computeLivePauseMs(s, now);
+      const spEl = document.getElementById('liveStudyPause'), rpEl = document.getElementById('liveRestPause'), tpEl = document.getElementById('liveTotalPause'), tpWrap = document.getElementById('liveTotalPauseWrap');
+      if (spEl) spEl.textContent = formatPauseHuman(pauses.studyPause);
+      if (rpEl) rpEl.textContent = formatPauseHuman(pauses.restPause);
+      if (tpEl) tpEl.textContent = formatPauseHuman(pauses.totalPause);
+      if (tpWrap) {
+        tpWrap.classList.remove('warn', 'over');
+        if (pauses.totalPause > 300000) tpWrap.classList.add('over');
+        else if (pauses.totalPause > 210000) tpWrap.classList.add('warn');
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (appState.activeSession) {
+          if (appState.activeSession.status === 'running' && !appState.activeSession.isPaused) acquireWakeLock();
+          evaluateActiveSessionTick();
+        }
+        checkSleepWakeClockTick();
+      }
+    });
+
+    // =========================================================================
+    // 12. POST-SESSION CHECK-IN MODAL
+    // =========================================================================
+    function openCheckinModal() {
+      const s = appState.activeSession;
+      if (!s) return;
+      appState.checkinDraft = { q1: null, q2: null, q3: null };
+      const totalPauseMs = (s.studyPauseMs || 0) + (s.restPauseMs || 0);
+      document.getElementById('checkinMeta').innerHTML =
+        `<strong style="color:#fff;">${escapeHtml(s.name)}</strong><br/>` +
+        `${formatTime12(s.startTime)} – ${formatTime12(s.endTime || Date.now())} &nbsp;•&nbsp; Total Pause: <strong>${formatPauseHuman(totalPauseMs)}</strong>`;
+      document.querySelectorAll('#checkinModal .tick-box').forEach((btn) => btn.classList.remove('selected-good', 'selected-bad'));
+      document.getElementById('submitCheckinBtn').disabled = true;
+      openModal('checkinModal');
+    }
+
+    document.querySelectorAll('#checkinModal .tick-box').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const { q, val } = btn.dataset;
+        appState.checkinDraft[q] = val;
+        document.querySelectorAll(`#checkinModal .tick-box[data-q="${q}"]`).forEach((b) => b.classList.remove('selected-good', 'selected-bad'));
+        const isGood = (q === 'q3' && val === 'yes') || ((q === 'q1' || q === 'q2') && val === 'no');
+        btn.classList.add(isGood ? 'selected-good' : 'selected-bad');
+        const { q1, q2, q3 } = appState.checkinDraft;
+        document.getElementById('submitCheckinBtn').disabled = !(q1 && q2 && q3);
+      });
+    });
+
+    document.getElementById('submitCheckinBtn').addEventListener('click', () => {
+      const s = appState.activeSession, { q1, q2, q3 } = appState.checkinDraft;
+      if (!s || !q1 || !q2 || !q3) return;
+      const studyPauseMs = s.studyPauseMs || 0, restPauseMs = s.restPauseMs || 0, totalPauseMs = studyPauseMs + restPauseMs;
+      const isGreen = (q1 === 'no' && q2 === 'no' && q3 === 'yes' && totalPauseMs <= 300000);
+      const completed = {
+        id: s.id, dateKey: s.dateKey || getTodayKey(), name: s.name,
+        startTime: s.startTime, endTime: s.endTime || Date.now(),
+        studyPauseMs, restPauseMs, totalPauseMs, q1, q2, q3, isGreen, locked: true, createdAt: Date.now()
+      };
+      appState.pomodoros.push(completed);
+      appState.activeSession = null;
+      saveLocalState(); saveActiveSessionLocal(null);
+      pushPomodoroToCloud(completed); pushActiveSessionToCloud(null);
+      closeModal('checkinModal'); renderCurrentView(false);
+      showToast(isGreen ? '🟢 Green Pomodoro Locked (+1 hr focused study)!' : '🔴 Red Pomodoro Locked.');
+    });
+
+    // =========================================================================
+    // 13. VIEW RENDERERS (TODAY, WEEKLY, MONTHLY, YEARLY)
+    // =========================================================================
+    function renderSleepTrackerCard(dateKey, editable) {
+      const rec = getDayRecord(dateKey), s = rec.sleep || {}, status = getSleepDayStatus(dateKey);
+      const now = new Date(), isToday = dateKey === getTodayKey();
+
+      const mDone = !!s.morningAt, mActive = editable && isToday && !mDone && isInWakeWindow(now), mMissed = !mDone && (!isToday || isPastWakeWindow(now));
+      const mCls = mDone ? 'disciplined' : (mMissed ? 'missed' : (mActive ? 'active-window' : ''));
+      const mStatusText = mDone ? `Confirmed at ${formatTime12(s.morningAt)} ✓` : (mMissed ? 'Missed 5:00–5:30 AM window ✕' : (mActive ? 'Window OPEN now! Tap to confirm.' : 'Opens at 5:00 AM (repeats every 5m)'));
+
+      const nDone = !!s.nightAt, nActive = editable && isToday && !nDone && isInSleepWindow(now), nMissed = !nDone && (!isToday || isPastSleepWindow(now));
+      const nCls = nDone ? 'disciplined' : (nMissed ? 'missed' : (nActive ? 'active-window' : ''));
+      const nStatusText = nDone ? `Confirmed at ${formatTime12(s.nightAt)} ✓` : (nMissed ? 'Missed 11:00–11:15 PM window ✕' : (nActive ? 'Window OPEN now! Tap to confirm.' : 'Opens at 11:00 PM (repeats every 5m)'));
+
+      const overallLabel = status === 'disciplined'
+        ? `<span style="display:inline-flex;align-items:center;gap:6px;color:#67e8f9;font-weight:700;">${renderSleepDotHtml(dateKey, 'neutral')} Disciplined Day</span>`
+        : status === 'undisciplined'
+          ? `<span style="display:inline-flex;align-items:center;gap:6px;color:#fca5a5;font-weight:700;">${renderSleepDotHtml(dateKey, 'neutral')} Undisciplined Day</span>`
+          : `<span style="color:var(--text-muted);font-weight:600;">In Progress</span>`;
+
+      return `
+        <div class="glass-card sleep-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.78rem; color:var(--text-muted);">5:00–5:30 AM Wake • 11:00–11:15 PM Sleep</span>
+            <span style="font-size:0.78rem;">${overallLabel}</span>
+          </div>
+          <div class="sleep-slots-grid">
+            <div class="sleep-slot ${mCls}">
+              <div>
+                <div class="sleep-slot-head"><strong>☀️ Morning Wake-Up</strong><span class="sleep-window-tag">5:00–5:30 AM</span></div>
+                <div class="sleep-status-line" style="margin-top:6px;">${mStatusText}</div>
+              </div>
+              ${editable ? `<button class="btn ${mDone ? 'btn-cyan' : (mActive ? 'btn-gold' : '')} btn-full" id="wakeCheckBtn" ${(!mActive || mDone) ? 'disabled' : ''}>${mDone ? "✓ I'm Awake Locked" : (mMissed ? 'Undisciplined' : "I'm Awake")}</button>` : ''}
+            </div>
+            <div class="sleep-slot ${nCls}">
+              <div>
+                <div class="sleep-slot-head"><strong>🌙 Night Bedtime</strong><span class="sleep-window-tag">11:00–11:15 PM</span></div>
+                <div class="sleep-status-line" style="margin-top:6px;">${nStatusText}</div>
+              </div>
+              ${editable ? `<button class="btn ${nDone ? 'btn-cyan' : (nActive ? 'btn-gold' : '')} btn-full" id="sleepCheckBtn" ${(!nActive || nDone) ? 'disabled' : ''}>${nDone ? '✓ Going to sleep Locked' : (nMissed ? 'Undisciplined' : 'Going to sleep')}</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVideoSectionCard(dateKey, editable) {
+      const rec = getDayRecord(dateKey), mVid = rec.videos?.morning, nVid = rec.videos?.night;
+      const now = new Date(), isToday = dateKey === getTodayKey();
+
+      const renderSlot = (slot, title, windowLabel, vid) => {
+        if (vid && vid.locked) {
+          return `
+            <div class="video-slot recorded">
+              <div>
+                <div class="sleep-slot-head"><strong>${title}</strong><span class="sleep-window-tag">${vid.durationSec}s 🔒</span></div>
+                <div class="video-meta-sub" style="margin-top:6px;">
+                  Saved at ${formatTime12(vid.recordedAt)}<br/>
+                  ${vid.driveFileId ? '☁ Synced to Private Drive' : '📱 Saved on this device'}
+                </div>
+              </div>
+              <button class="btn btn-violet btn-full play-video-btn" data-date-key="${escapeHtml(dateKey)}" data-slot="${slot}">▶ Play Video</button>
+            </div>
+          `;
+        }
+
+        const active = editable && isToday && isInVideoWindow(slot, now);
+        const missed = !isToday || isPastVideoWindow(slot, now);
+        const slotCls = active ? 'active-window' : (missed ? 'missed' : '');
+        const statusMsg = active
+          ? `Window OPEN now (${windowLabel})! Record 60–90s.`
+          : (missed ? `Missed ${windowLabel} window ✕` : `Unlocks strictly at ${windowLabel}.`);
+        const btnLabel = active
+          ? `🎥 Record ${slot === 'morning' ? 'Morning Plan' : 'Night Review'}`
+          : (missed ? 'Window Missed' : `Locked (${windowLabel})`);
+
+        return `
+          <div class="video-slot ${slotCls}">
+            <div>
+              <div class="sleep-slot-head"><strong>${title}</strong><span class="sleep-window-tag">${windowLabel}</span></div>
+              <div class="video-meta-sub" style="margin-top:6px;">${statusMsg}</div>
+            </div>
+            ${editable
+              ? `<button class="btn ${active ? 'btn-gold' : ''} btn-full record-video-btn" data-slot="${slot}" ${active ? '' : 'disabled'}>${btnLabel}</button>`
+              : `<div style="font-size:0.75rem; color:var(--text-dim);">Not recorded on this day</div>`}
+          </div>
+        `;
+      };
+
+      return `
+        <div class="glass-card video-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.78rem; color:var(--text-muted);">5:30–5:45 AM Plan • 11:00–11:15 PM Review (60–90s)</span>
+            <span style="font-size:0.74rem; color:${appState.driveConfigured ? '#6ee7b7' : 'var(--text-muted)'}; font-weight:600;">
+              ${appState.driveConfigured ? '🔒 Private Drive Vault' : '📱 Local Cache'}
+            </span>
+          </div>
+          <div class="video-slots-grid">
+            ${renderSlot('morning', '🌅 Morning Plan', '5:30–5:45 AM', mVid)}
+            ${renderSlot('night', '🌃 Night Review', '11:00–11:15 PM', nVid)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTodayView() {
+      const todayKey = getTodayKey(), todayPomos = getPomodorosForDate(todayKey);
+      const greenCount = todayPomos.filter((p) => p.isGreen).length, tier = getDayTier(todayKey);
+      const progressPct = Math.min(100, Math.round((greenCount / 12) * 100));
+
+      let fillCol = '#52525b';
+      if (greenCount >= 12) fillCol = '#34d399';
+      else if (greenCount >= 8) fillCol = '#facc15';
+      else if (greenCount >= 4) fillCol = '#c88d64';
+
+      let leftSectionHtml = '';
+      const s = appState.activeSession;
+      if (s && s.status === 'running') {
+        const isStudy = s.phase === 'study';
+        const pillClass = s.isPaused ? 'paused' : (isStudy ? 'study' : 'rest');
+        const pillText = s.isPaused ? `⏸ PAUSED (${isStudy ? 'STUDY' : 'REST'})` : (isStudy ? '🔥 50 MIN STUDY' : '🌿 10 MIN REST');
+        const ringColor = s.isPaused ? '#f87171' : (isStudy ? '#f6c453' : '#2dd4bf');
+
+        leftSectionHtml = `
+          <div class="glass-card active-timer-card">
+            <div class="phase-pill ${pillClass}">${pillText}</div>
+            <div class="active-pomo-name">${escapeHtml(s.name)}</div>
+            <div class="ring-wrap">
+              <svg class="ring-svg" width="210" height="210" viewBox="0 0 210 210">
+                <circle class="ring-bg" cx="105" cy="105" r="92"></circle>
+                <circle id="liveRingFg" class="ring-fg" cx="105" cy="105" r="92" stroke="${ringColor}"></circle>
+              </svg>
+              <div class="ring-center">
+                <div id="liveTimerDigits" class="timer-digits">50:00</div>
+                <div class="timer-sub">Started ${formatTime12(s.startTime)}</div>
+              </div>
+            </div>
+            <div class="pause-telemetry">
+              <div class="pause-box"><small>Study Pause</small><strong id="liveStudyPause">0s</strong></div>
+              <div class="pause-box"><small>Rest Pause</small><strong id="liveRestPause">0s</strong></div>
+              <div class="pause-box" id="liveTotalPauseWrap"><small>Total (≤5m)</small><strong id="liveTotalPause">0s</strong></div>
+            </div>
+            <div class="timer-controls">
+              <button class="btn ${s.isPaused ? 'btn-teal' : 'btn-gold'}" id="pauseResumeBtn">${s.isPaused ? '▶ Resume' : '⏸ Pause'}</button>
+              <button class="btn btn-danger" id="emergencyCancelBtn">✕ Emergency Cancel</button>
+            </div>
+          </div>
+        `;
+      } else if (s && s.status === 'awaiting_checkin') {
+        leftSectionHtml = `
+          <div class="glass-card active-timer-card">
+            <div class="phase-pill study">CHECK-IN REQUIRED</div>
+            <div class="active-pomo-name">${escapeHtml(s.name)}</div>
+            <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">Session finished. Complete your locked accountability check-in.</p>
+            <button class="btn btn-gold btn-full" id="reopenCheckinBtn">Open Accountability Check-In</button>
+          </div>
+        `;
+      } else {
+        leftSectionHtml = `
+          <button class="add-pomo-cta" id="openAddPomoBtn">
+            <div class="add-pomo-icon">+</div>
+            <strong>Add Pomodoro</strong>
+            <small>50 min Study + 10 min Rest • Dual 10s Alarms</small>
+          </button>
+        `;
+      }
+
+      const pomoListHtml = todayPomos.length === 0
+        ? `<div class="empty-state">No Pomodoros logged today yet.<br/>Tap <strong>Add Pomodoro</strong> to start your first 1-hour focused block.</div>`
+        : `<div class="pomo-list">${[...todayPomos].reverse().map((p) => renderPomoRowButton(p)).join('')}</div>`;
+
+      return `
+        <section class="glass-card today-hero">
+          <div class="today-hero-top">
+            <div>
+              <div class="today-date-label">Today • Editable Workspace</div>
+              <div class="today-date-big">${formatPrettyDate(todayKey)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              ${renderSleepDotHtml(todayKey, tier.key)}
+              <div class="tier-badge ${tier.badgeClass}">${tier.label}</div>
+            </div>
+          </div>
+          <div class="today-stats-row">
+            <div class="mini-stat"><div class="mini-stat-label">Green Pomodoros</div><div class="mini-stat-val" style="color:#6ee7b7;">${greenCount} / 12</div></div>
+            <div class="mini-stat"><div class="mini-stat-label">Focused Study</div><div class="mini-stat-val">${greenCount} hr${greenCount === 1 ? '' : 's'}</div></div>
+            <div class="mini-stat"><div class="mini-stat-label">Total Logged</div><div class="mini-stat-val">${todayPomos.length}</div></div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${progressPct}%; background:${fillCol};"></div></div>
+        </section>
+
+        <div class="today-grid">
+          <div>
+            <div class="section-heading"><h2>1. Add Pomodoro</h2><span>50m Study + 10m Rest</span></div>
+            ${leftSectionHtml}
+          </div>
+          <div>
+            <div class="section-heading"><h2>2. Pomodoro Details</h2><span>Tap any session to inspect</span></div>
+            ${pomoListHtml}
+          </div>
+        </div>
+
+        <div class="today-below-grid">
+          <div>
+            <div class="section-heading"><h2>3. Sleep Cycle &amp; Alarm Clock</h2><span>5m repeat if missed</span></div>
+            ${renderSleepTrackerCard(todayKey, true)}
+          </div>
+          <div>
+            <div class="section-heading"><h2>4. Morning Plan &amp; Night Review</h2><span>Strict Windows</span></div>
+            ${renderVideoSectionCard(todayKey, true)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPomoRowButton(p) {
+      const cls = p.isGreen ? 'green' : 'red';
+      return `
+        <button class="pomo-item-btn ${cls}" data-pomo-id="${escapeHtml(p.id)}">
+          <div class="pomo-item-main">
+            <div class="pomo-item-title">${escapeHtml(p.name)}</div>
+            <div class="pomo-item-sub">
+              <span>${formatTime12(p.startTime)} – ${formatTime12(p.endTime)}</span>
+              <span>• Pause: ${formatPauseHuman(p.totalPauseMs)}</span>
+            </div>
+          </div>
+          <span class="pomo-chip">${p.isGreen ? '1 hr Green' : 'Red'}</span>
+        </button>
+      `;
+    }
+
+    function renderLegendBar() {
+      return `
+        <div class="legend-bar">
+          <span class="legend-item"><span class="legend-swatch box-green"></span>12+ Green</span>
+          <span class="legend-item"><span class="legend-swatch box-yellow"></span>8–11 Yellow</span>
+          <span class="legend-item"><span class="legend-swatch box-choc"></span>4–7 Chocolate</span>
+          <span class="legend-item"><span class="legend-swatch box-black"></span>0–3 Deep Black</span>
+          <span class="legend-item"><span class="sleep-dot disciplined"></span>Sleep Disciplined</span>
+          <span class="legend-item"><span class="sleep-dot undisciplined-red"></span>Sleep Undisciplined</span>
+        </div>
+      `;
+    }
+
+    function renderWeeklyView() {
+      const monday = parseDateKey(appState.selectedWeekStart), days = [], todayKey = getTodayKey();
+      let totalGreen = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        const key = toDateKey(d), g = getGreenCountForDate(key), tot = getPomodorosForDate(key).length;
+        totalGreen += g; days.push({ d, key, g, tot, tier: getDayTier(key) });
+      }
+      const sunday = days[6].d;
+      const rangeLabel = `${monday.getDate()} ${MONTH_NAMES[monday.getMonth()].slice(0, 3)} – ${sunday.getDate()} ${MONTH_NAMES[sunday.getMonth()].slice(0, 3)} ${sunday.getFullYear()}`;
+      const cardsHtml = days.map((item, idx) => {
+        const isToday = item.key === todayKey, isFuture = item.tier.key === 'future';
+        const dot = renderSleepDotHtml(item.key, item.tier.key, 'box-sleep-dot');
+        return `
+          <button class="date-box week-day-card ${item.tier.boxClass} ${isToday ? 'box-today-ring' : ''}" data-date-key="${escapeHtml(item.key)}" ${isFuture ? 'disabled' : ''}>
+            ${dot}
+            <div class="week-day-top"><span class="week-day-name">${WEEKDAY_SHORT[idx]}</span><span style="font-size:0.7rem; opacity:0.75;">${MONTH_NAMES[item.d.getMonth()].slice(0, 3)}</span></div>
+            <div class="week-day-num">${item.d.getDate()}</div>
+            <div class="week-day-meta">${isFuture ? 'Upcoming' : `${item.g} hr${item.g === 1 ? '' : 's'} focused<br/><span style="opacity:0.72;">${item.tot} logged</span>`}</div>
+          </button>
+        `;
+      }).join('');
+      return `
+        <div class="glass-card cal-header-card">
+          <div class="cal-nav-group">
+            <button class="icon-btn" id="prevWeekBtn">‹</button>
+            <div><div class="cal-title">${rangeLabel}</div><span class="readonly-pill" style="margin-top:4px;">👁 Weekly View • Read-Only</span></div>
+            <button class="icon-btn" id="nextWeekBtn">›</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="jumpThisWeekBtn" style="padding:7px 12px; font-size:0.76rem;">This Week</button>
+            <button class="btn" id="zoomUpToMonthBtn" style="padding:7px 12px; font-size:0.76rem;">↑ Month</button>
+            <div class="hours-pill">⏱ ${totalGreen} Focused hrs</div>
+          </div>
+        </div>
+        ${renderLegendBar()}
+        <div class="weekly-grid">${cardsHtml}</div>
+      `;
+    }
+
+    function renderMonthlyView() {
+      const y = appState.selectedYear, m = appState.selectedMonth, firstDay = new Date(y, m, 1);
+      const daysInMonth = new Date(y, m + 1, 0).getDate(), startOffset = (firstDay.getDay() + 6) % 7, todayKey = getTodayKey();
+      let monthGreen = 0; const cells = [];
+      for (let i = 0; i < startOffset; i++) cells.push(null);
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${y}-${pad2(m + 1)}-${pad2(day)}`, g = getGreenCountForDate(key);
+        monthGreen += g; cells.push({ day, key, g, tier: getDayTier(key) });
+      }
+      while (cells.length % 7 !== 0) cells.push(null);
+
+      let rowsHtml = '';
+      for (let w = 0; w < cells.length / 7; w++) {
+        const slice = cells.slice(w * 7, w * 7 + 7), firstReal = slice.find((c) => c !== null);
+        const weekMondayKey = firstReal ? toDateKey(getMondayOfWeek(parseDateKey(firstReal.key))) : getTodayKey();
+        rowsHtml += `<div class="month-week-row"><button class="week-jump-pill" data-week-monday="${escapeHtml(weekMondayKey)}">W${w + 1}</button>`;
+        for (const c of slice) {
+          if (!c) rowsHtml += `<div class="month-cell-blank"></div>`;
+          else {
+            const isToday = c.key === todayKey, isFuture = c.tier.key === 'future';
+            const dot = renderSleepDotHtml(c.key, c.tier.key, 'box-sleep-dot');
+            rowsHtml += `
+              <button class="date-box month-cell ${c.tier.boxClass} ${isToday ? 'box-today-ring' : ''}" data-date-key="${escapeHtml(c.key)}" ${isFuture ? 'disabled' : ''}>
+                ${dot}
+                <span class="month-cell-num">${c.day}</span>
+                <span class="month-cell-hrs">${isFuture ? '' : (c.g > 0 ? c.g + 'h' : '')}</span>
+              </button>
+            `;
+          }
+        }
+        rowsHtml += `</div>`;
+      }
+      return `
+        <div class="glass-card cal-header-card">
+          <div class="cal-nav-group">
+            <button class="icon-btn" id="prevMonthBtn">‹</button>
+            <div><div class="cal-title">${MONTH_NAMES[m]} ${y}</div><span class="readonly-pill" style="margin-top:4px;">👁 Monthly View • Read-Only</span></div>
+            <button class="icon-btn" id="nextMonthBtn">›</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="jumpThisMonthBtn" style="padding:7px 12px; font-size:0.76rem;">This Month</button>
+            <button class="btn" id="zoomUpToYearBtn" style="padding:7px 12px; font-size:0.76rem;">↑ Year</button>
+            <div class="hours-pill">⏱ ${monthGreen} Focused hrs</div>
+          </div>
+        </div>
+        ${renderLegendBar()}
+        <div class="glass-card month-grid-wrap">
+          <div class="month-weekdays"><span>WK</span>${WEEKDAY_SHORT.map((d) => `<span>${d}</span>`).join('')}</div>
+          ${rowsHtml}
+        </div>
+      `;
+    }
+
+    function renderYearlyView() {
+      const y = appState.selectedYear, todayKey = getTodayKey();
+      let yearGreen = 0;
+      const monthCardsHtml = MONTH_NAMES.map((mName, mIdx) => {
+        const firstDay = new Date(y, mIdx, 1), daysInMonth = new Date(y, mIdx + 1, 0).getDate(), startOffset = (firstDay.getDay() + 6) % 7;
+        let mGreen = 0, boxesHtml = '';
+        for (let i = 0; i < startOffset; i++) boxesHtml += `<div></div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${y}-${pad2(mIdx + 1)}-${pad2(d)}`, g = getGreenCountForDate(key);
+          mGreen += g; const tier = getDayTier(key), dot = renderSleepDotHtml(key, tier.key, 'box-sleep-dot');
+          boxesHtml += `<div class="date-box mini-day-box ${tier.boxClass} ${key === todayKey ? 'box-today-ring' : ''}">${dot}${d}</div>`;
+        }
+        yearGreen += mGreen;
+        return `<div class="glass-card year-month-card" data-open-month="${mIdx}"><div class="year-month-head"><strong>${mName}</strong><span>${mGreen} hrs</span></div><div class="mini-days-grid">${boxesHtml}</div></div>`;
+      }).join('');
+      return `
+        <div class="glass-card cal-header-card">
+          <div class="cal-nav-group">
+            <button class="icon-btn" id="prevYearBtn">‹</button>
+            <div><div class="cal-title">${y}</div><span class="readonly-pill" style="margin-top:4px;">👁 Yearly View • Tap a month to zoom in</span></div>
+            <button class="icon-btn" id="nextYearBtn">›</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="jumpThisYearBtn" style="padding:7px 12px; font-size:0.76rem;">This Year</button>
+            <div class="hours-pill">⏱ ${yearGreen} Focused hrs</div>
+          </div>
+        </div>
+        ${renderLegendBar()}
+        <div class="yearly-grid">${monthCardsHtml}</div>
+      `;
+    }
+
+    // =========================================================================
+    // 14. NAVIGATION & BINDINGS
+    // =========================================================================
+    function switchView(nextView, forceAnim = null) {
+      const prevView = appState.currentView; appState.currentView = nextView;
+      document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === nextView));
+      let animClass = forceAnim;
+      if (!animClass && prevView !== nextView) {
+        if (VIEW_ORDER[nextView] > VIEW_ORDER[prevView] && prevView !== 'today' && nextView !== 'today') animClass = 'anim-zoom-in';
+        else if (VIEW_ORDER[nextView] < VIEW_ORDER[prevView] && prevView !== 'today' && nextView !== 'today') animClass = 'anim-zoom-out';
+        else animClass = 'anim-fade-up';
+      }
+      renderCurrentView(true, animClass);
+    }
+
+    function renderCurrentView(animate = false, animClass = 'anim-fade-up') {
+      const container = document.getElementById('viewContainer');
+      if (animate && animClass) { container.classList.remove('anim-zoom-in', 'anim-zoom-out', 'anim-fade-up'); void container.offsetWidth; container.classList.add(animClass); }
+      if (appState.currentView === 'today') {
+        container.innerHTML = renderTodayView(); bindTodayEvents();
+        if (appState.activeSession && appState.activeSession.status === 'running') renderTimerDynamicElements();
+      } else if (appState.currentView === 'weekly') { container.innerHTML = renderWeeklyView(); bindWeeklyEvents(); }
+      else if (appState.currentView === 'monthly') { container.innerHTML = renderMonthlyView(); bindMonthlyEvents(); }
+      else if (appState.currentView === 'yearly') { container.innerHTML = renderYearlyView(); bindYearlyEvents(); }
+    }
+
+    function bindTodayEvents() {
+      const addBtn = document.getElementById('openAddPomoBtn');
+      if (addBtn) addBtn.addEventListener('click', () => {
+        ensureAudioCtx();
+        document.getElementById('pomoNameInput').value = '';
+        document.getElementById('wordCountLabel').textContent = '0 / 50 words';
+        document.getElementById('pomoNameErr').textContent = '';
+        openModal('addPomoModal');
+        setTimeout(() => document.getElementById('pomoNameInput').focus(), 100);
+      });
+      const pauseBtn = document.getElementById('pauseResumeBtn'); if (pauseBtn) pauseBtn.addEventListener('click', togglePauseActivePomodoro);
+      const emergBtn = document.getElementById('emergencyCancelBtn'); if (emergBtn) emergBtn.addEventListener('click', () => openModal('emergencyCancelModal'));
+      const reopenBtn = document.getElementById('reopenCheckinBtn'); if (reopenBtn) reopenBtn.addEventListener('click', openCheckinModal);
+
+      document.querySelectorAll('#viewContainer .pomo-item-btn').forEach((btn) => btn.addEventListener('click', () => openPomodoroDetailPage(btn.dataset.pomoId)));
+      const wakeBtn = document.getElementById('wakeCheckBtn'); if (wakeBtn) wakeBtn.addEventListener('click', () => openSleepOathModal('morning'));
+      const sleepBtn = document.getElementById('sleepCheckBtn'); if (sleepBtn) sleepBtn.addEventListener('click', () => openSleepOathModal('night'));
+
+      document.querySelectorAll('#viewContainer .record-video-btn').forEach((btn) => btn.addEventListener('click', () => openVideoRecorderModal(btn.dataset.slot)));
+      document.querySelectorAll('#viewContainer .play-video-btn').forEach((btn) => btn.addEventListener('click', () => openSavedVideoPlayer(btn.dataset.dateKey, btn.dataset.slot)));
+    }
+
+    function bindDateBoxTaps(scopeEl) {
+      scopeEl.querySelectorAll('.date-box[data-date-key]').forEach((box) => {
+        if (box.disabled) return;
+        box.addEventListener('click', () => {
+          box.classList.remove('tapped'); void box.offsetWidth; box.classList.add('tapped');
+          const key = box.dataset.dateKey;
+          setTimeout(() => openReadOnlyDayInspector(key), 210);
+        });
+      });
+    }
+
+    function bindWeeklyEvents() {
+      document.getElementById('prevWeekBtn').addEventListener('click', () => { const d = parseDateKey(appState.selectedWeekStart); d.setDate(d.getDate() - 7); appState.selectedWeekStart = toDateKey(d); renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('nextWeekBtn').addEventListener('click', () => { const d = parseDateKey(appState.selectedWeekStart); d.setDate(d.getDate() + 7); appState.selectedWeekStart = toDateKey(d); renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('jumpThisWeekBtn').addEventListener('click', () => { appState.selectedWeekStart = toDateKey(getMondayOfWeek(new Date())); renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('zoomUpToMonthBtn').addEventListener('click', () => { const d = parseDateKey(appState.selectedWeekStart); appState.selectedYear = d.getFullYear(); appState.selectedMonth = d.getMonth(); switchView('monthly', 'anim-zoom-out'); });
+      bindDateBoxTaps(document.getElementById('viewContainer'));
+    }
+
+    function bindMonthlyEvents() {
+      document.getElementById('prevMonthBtn').addEventListener('click', () => { appState.selectedMonth--; if (appState.selectedMonth < 0) { appState.selectedMonth = 11; appState.selectedYear--; } renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => { appState.selectedMonth++; if (appState.selectedMonth > 11) { appState.selectedMonth = 0; appState.selectedYear++; } renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('jumpThisMonthBtn').addEventListener('click', () => { const now = new Date(); appState.selectedYear = now.getFullYear(); appState.selectedMonth = now.getMonth(); renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('zoomUpToYearBtn').addEventListener('click', () => switchView('yearly', 'anim-zoom-out'));
+      document.querySelectorAll('.week-jump-pill').forEach((pill) => pill.addEventListener('click', () => { appState.selectedWeekStart = pill.dataset.weekMonday; switchView('weekly', 'anim-zoom-in'); }));
+      bindDateBoxTaps(document.getElementById('viewContainer'));
+    }
+
+    function bindYearlyEvents() {
+      document.getElementById('prevYearBtn').addEventListener('click', () => { appState.selectedYear--; renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('nextYearBtn').addEventListener('click', () => { appState.selectedYear++; renderCurrentView(true, 'anim-fade-up'); });
+      document.getElementById('jumpThisYearBtn').addEventListener('click', () => { appState.selectedYear = new Date().getFullYear(); renderCurrentView(true, 'anim-fade-up'); });
+      document.querySelectorAll('.year-month-card').forEach((card) => card.addEventListener('click', () => { appState.selectedMonth = Number(card.dataset.openMonth); switchView('monthly', 'anim-zoom-in'); }));
+    }
+
+    // =========================================================================
+    // 15. DETAIL PAGES
+    // =========================================================================
+    function openPomodoroDetailPage(pomoId) {
+      const p = appState.pomodoros.find((x) => x.id === pomoId);
+      if (!p) return;
+      const pausePass = p.totalPauseMs <= 300000;
+      const renderReadonlyTick = (val, targetGood) => {
+        const yesCls = val === 'yes' ? (targetGood === 'yes' ? 'selected-good' : 'selected-bad') : '';
+        const noCls = val === 'no' ? (targetGood === 'no' ? 'selected-good' : 'selected-bad') : '';
+        return `<div class="tick-pair"><div class="tick-box readonly ${yesCls}">${val === 'yes' ? '✓ ' : ''}Yes</div><div class="tick-box readonly ${noCls}">${val === 'no' ? '✓ ' : ''}No</div></div>`;
+      };
+      document.getElementById('pomoDetailContent').innerHTML = `
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+          <div>
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:4px;">${formatPrettyDate(p.dateKey)}</div>
+            <h2 style="font-size:1.22rem; line-height:1.35; word-break:break-word;">${escapeHtml(p.name)}</h2>
+          </div>
+          <span class="tier-badge ${p.isGreen ? 'green' : 'black'}" style="${p.isGreen ? '' : 'background:var(--tier-red-bg);border-color:var(--tier-red-border);color:var(--tier-red-text);'}">
+            ${p.isGreen ? '🟢 Green • 1 hr Focused Study' : '🔴 Red • 0 hr'}
+          </span>
+        </div>
+        <div class="detail-meta-grid">
+          <div class="detail-stat"><small>Pomodoro Start Time</small><strong>${formatTime12(p.startTime)}</strong></div>
+          <div class="detail-stat"><small>Pomodoro End Time</small><strong>${formatTime12(p.endTime)}</strong></div>
+          <div class="detail-stat"><small>Study Pause / Rest Pause</small><strong>${formatPauseHuman(p.studyPauseMs || 0)} / ${formatPauseHuman(p.restPauseMs || 0)}</strong></div>
+          <div class="detail-stat"><small>Combined Total Pause (≤ 5m)</small><strong style="color:${pausePass ? '#6ee7b7' : '#fca5a5'};">${formatPauseHuman(p.totalPauseMs || 0)} ${pausePass ? '✓' : '✕'}</strong></div>
+        </div>
+        <div class="q-block"><div class="q-text">Q1. Did you watch any ad_content?</div>${renderReadonlyTick(p.q1, 'no')}</div>
+        <div class="q-block"><div class="q-text">Q2. Did you watch insta/youtube shorts?</div>${renderReadonlyTick(p.q2, 'no')}</div>
+        <div class="q-block"><div class="q-text">Q3. Did you hydrate and perform exercise and meditation?</div>${renderReadonlyTick(p.q3, 'yes')}</div>
+      `;
+      document.getElementById('pomoDetailPage').classList.add('open');
+    }
+
+    function openReadOnlyDayInspector(dateKey) {
+      if (!DATE_KEY_RE.test(dateKey)) return;
+      const pomos = getPomodorosForDate(dateKey), greenCount = pomos.filter((p) => p.isGreen).length, tier = getDayTier(dateKey);
+      const listHtml = pomos.length === 0 ? `<div class="empty-state">No Pomodoros were logged on this day.</div>` : `<div class="pomo-list">${pomos.map((p) => renderPomoRowButton(p)).join('')}</div>`;
+      document.getElementById('dayInspectorContent').innerHTML = `
+        <div class="glass-card" style="padding:20px; margin-bottom:16px;">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.74rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:4px;">Historical Day Log</div>
+              <h2 style="font-size:1.22rem;">${formatPrettyDate(dateKey)}</h2>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${renderSleepDotHtml(dateKey, tier.key)}
+              <span class="tier-badge ${tier.badgeClass}">${tier.label}</span>
+            </div>
+          </div>
+          <div class="today-stats-row">
+            <div class="mini-stat"><div class="mini-stat-label">Green Pomodoros</div><div class="mini-stat-val" style="color:#6ee7b7;">${greenCount}</div></div>
+            <div class="mini-stat"><div class="mini-stat-label">Focused Study</div><div class="mini-stat-val">${greenCount} hr${greenCount === 1 ? '' : 's'}</div></div>
+            <div class="mini-stat"><div class="mini-stat-label">Total Logged</div><div class="mini-stat-val">${pomos.length}</div></div>
+          </div>
+        </div>
+        <div class="section-heading"><h2>Logged Pomodoros</h2><span>Tap any session for details</span></div>
+        <div style="margin-bottom:18px;">${listHtml}</div>
+        <div class="section-heading"><h2>Sleep Cycle Discipline</h2><span>Morning + Night</span></div>
+        <div style="margin-bottom:18px;">${renderSleepTrackerCard(dateKey, false)}</div>
+        <div class="section-heading"><h2>Daily Accountability Videos</h2><span>Morning Plan &amp; Night Review</span></div>
+        ${renderVideoSectionCard(dateKey, false)}
+      `;
+      document.querySelectorAll('#dayInspectorContent .pomo-item-btn').forEach((btn) => btn.addEventListener('click', () => openPomodoroDetailPage(btn.dataset.pomoId)));
+      document.querySelectorAll('#dayInspectorContent .play-video-btn').forEach((btn) => btn.addEventListener('click', () => openSavedVideoPlayer(btn.dataset.dateKey, btn.dataset.slot)));
+      document.getElementById('dayInspectorPage').classList.add('open');
+    }
+
+    // =========================================================================
+    // 16. MODALS, VAULT, SETTINGS, AUTH, BACKUP & PWA
+    // =========================================================================
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    document.querySelectorAll('.dock-btn').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+
+    function countWords(text) { const t = text.trim(); return t ? t.split(/\s+/).length : 0; }
+    document.getElementById('pomoNameInput').addEventListener('input', (e) => {
+      const wc = countWords(e.target.value), label = document.getElementById('wordCountLabel');
+      label.textContent = `${wc} / 50 words`; label.style.color = wc > 50 ? '#fca5a5' : 'var(--text-muted)';
+      document.getElementById('pomoNameErr').textContent = wc > 50 ? 'Maximum 50 words allowed.' : '';
+    });
+
+    document.getElementById('closeAddPomoBtn').addEventListener('click', () => closeModal('addPomoModal'));
+    document.getElementById('cancelAddPomoBtn').addEventListener('click', () => closeModal('addPomoModal'));
+    document.getElementById('confirmStartPomoBtn').addEventListener('click', () => {
+      const val = document.getElementById('pomoNameInput').value.trim();
+      if (!val) { document.getElementById('pomoNameErr').textContent = 'Please enter a session name.'; return; }
+      if (countWords(val) > 50) { document.getElementById('pomoNameErr').textContent = 'Keep the name within 50 words.'; return; }
+      closeModal('addPomoModal'); startNewPomodoro(val);
+    });
+
+    document.getElementById('closeEmergBtn').addEventListener('click', () => closeModal('emergencyCancelModal'));
+    document.getElementById('keepRunningBtn').addEventListener('click', () => closeModal('emergencyCancelModal'));
+    document.getElementById('confirmDiscardBtn').addEventListener('click', discardActivePomodoro);
+    document.getElementById('closePomoDetailBtn').addEventListener('click', () => document.getElementById('pomoDetailPage').classList.remove('open'));
+    document.getElementById('closeDayInspectorBtn').addEventListener('click', () => document.getElementById('dayInspectorPage').classList.remove('open'));
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      updateNotifStatusUI(); updateSyncStatusUI(); updateDriveStatusUI(); openModal('settingsModal');
+    });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
+
+    document.getElementById('syncPillBtn').addEventListener('click', () => {
+      if (!appState.cloudConfigured) { showToast('Paste your Firebase project IDs in www/firebase-config.js.'); openModal('settingsModal'); }
+      else if (appState.user) openModal('settingsModal');
+      else openAuthModal();
+    });
+
+    document.getElementById('settingsAuthActionBtn').addEventListener('click', async () => {
+      if (!appState.cloudConfigured) { showToast('See SETUP-GUIDE.md to set up Firebase.'); return; }
+      if (appState.user && fbAuth && fbApi) {
+        await fbApi.signOut(fbAuth);
+        // Security: wipe cached Drive Vault secret from local device on sign-out
+        appState.driveVault = { scriptUrl: '', secretKey: '' };
+        saveDriveVaultLocal(null);
+        updateDriveStatusUI();
+        showToast('Signed out & local Drive vault cleared.');
+        closeModal('settingsModal');
+      } else { closeModal('settingsModal'); openAuthModal(); }
+    });
+
+    // Private Google Drive Vault Modal
+    document.getElementById('openDriveVaultBtn').addEventListener('click', () => {
+      closeModal('settingsModal');
+      document.getElementById('vaultUrlInput').value = appState.driveVault.scriptUrl || '';
+      document.getElementById('vaultSecretInput').value = appState.driveVault.secretKey || '';
+      document.getElementById('vaultErrorMsg').textContent = '';
+      openModal('driveVaultModal');
+    });
+    document.getElementById('closeDriveVaultBtn').addEventListener('click', () => closeModal('driveVaultModal'));
+
+    document.getElementById('clearVaultBtn').addEventListener('click', () => {
+      appState.driveVault = { scriptUrl: '', secretKey: '' };
+      saveDriveVaultLocal(null);
+      if (appState.user) pushVaultToCloud({ scriptUrl: '', secretKey: '' });
+      updateDriveStatusUI(); renderCurrentView(false);
+      closeModal('driveVaultModal'); showToast('Drive Vault cleared.');
+    });
+
+    document.getElementById('saveVaultBtn').addEventListener('click', async () => {
+      const url = document.getElementById('vaultUrlInput').value.trim();
+      const secret = document.getElementById('vaultSecretInput').value;
+      const errEl = document.getElementById('vaultErrorMsg');
+      errEl.textContent = '';
+
+      if (!isSafeAppsScriptUrl(url)) {
+        errEl.textContent = 'URL must be a valid https://script.google.com/macros/s/.../exec link.';
+        return;
+      }
+      if (!secret || secret.length < 12) {
+        errEl.textContent = 'Secret passphrase must be at least 12 characters.';
+        return;
+      }
+      if (!appState.user) {
+        errEl.textContent = 'Sign in with Firebase Email + Password first so your Drive Bridge can verify your token.';
+        return;
+      }
+
+      const btn = document.getElementById('saveVaultBtn');
+      btn.disabled = true; btn.textContent = 'Verifying...';
+      const prevVault = { ...appState.driveVault };
+      appState.driveVault = { scriptUrl: url, secretKey: secret };
+
+      try {
+        await callDriveBridge({ action: 'ping' }, 20000);
+        saveDriveVaultLocal(appState.driveVault);
+        await pushVaultToCloud(appState.driveVault);
+        updateDriveStatusUI(); renderCurrentView(false);
+        closeModal('driveVaultModal');
+        showToast('🔒 Private Google Drive Vault verified & synced!');
+      } catch (err) {
+        appState.driveVault = prevVault;
+        errEl.textContent = err?.message || 'Verification failed. Check URL, Secret, ALLOWED_EMAIL, and FIREBASE_WEB_API_KEY.';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Verify & Save Vault';
+      }
+    });
+
+    document.getElementById('enableNotifBtn').addEventListener('click', requestNotificationAccess);
+    document.getElementById('testAlarm1Btn').addEventListener('click', () => { playStudyDoneAlarm(); showToast('Playing Study Tone (10s)'); });
+    document.getElementById('testAlarm2Btn').addEventListener('click', () => { playRestDoneAlarm(); showToast('Playing Rest Tone (10s)'); });
+    document.getElementById('testWakeAlarmBtn').addEventListener('click', () => { playWakeAlarmSound(); showToast('Playing Wake Tone (10s)'); });
+    document.getElementById('testSleepAlarmBtn').addEventListener('click', () => { playSleepAlarmSound(); showToast('Playing Sleep Tone (10s)'); });
+    document.getElementById('replayIntroBtn').addEventListener('click', () => { closeModal('settingsModal'); playUnskippableIntro(); });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), firstUseDate: appState.firstUseDate, pomodoros: appState.pomodoros, days: appState.days }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `sankalp-backup-${getTodayKey()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup JSON downloaded (excludes private credentials).');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      if (file.size > 10 * 1024 * 1024) { showToast('Backup file too large (max 10 MB).'); e.target.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!data || !Array.isArray(data.pomodoros)) throw new Error('Invalid');
+          // Security: strictly sanitize every record & NEVER overwrite existing locked pomodoros/days
+          const merged = new Map(appState.pomodoros.map((p) => [p.id, p]));
+          for (const rawP of data.pomodoros) {
+            const cleanP = sanitizePomodoro(rawP);
+            if (cleanP && !merged.has(cleanP.id)) {
+              merged.set(cleanP.id, cleanP);
+              pushPomodoroToCloud(cleanP);
+            }
+          }
+          appState.pomodoros = Array.from(merged.values()).sort((a, b) => a.startTime - b.startTime);
+          if (data.days && typeof data.days === 'object') {
+            for (const [k, rawV] of Object.entries(data.days)) {
+              if (!DATE_KEY_RE.test(k)) continue;
+              const cleanV = sanitizeDayRecord(k, rawV);
+              const cur = ensureDayRecord(k);
+              if (!cur.sleep.morningAt && cleanV.sleep.morningAt) { cur.sleep.morningAt = cleanV.sleep.morningAt; cur.sleep.morningDisciplined = true; }
+              if (!cur.sleep.nightAt && cleanV.sleep.nightAt) { cur.sleep.nightAt = cleanV.sleep.nightAt; cur.sleep.nightDisciplined = true; }
+              if (!cur.videos.morning && cleanV.videos.morning) cur.videos.morning = cleanV.videos.morning;
+              if (!cur.videos.night && cleanV.videos.night) cur.videos.night = cleanV.videos.night;
+              pushDayRecordToCloud(k, cur);
+            }
+          }
+          if (DATE_KEY_RE.test(String(data.firstUseDate || '')) && data.firstUseDate < appState.firstUseDate) {
+            appState.firstUseDate = data.firstUseDate;
+          }
+          saveLocalState(); renderCurrentView(false); closeModal('settingsModal');
+          showToast('Verified backup imported cleanly!');
+        } catch { showToast('Invalid or corrupted JSON backup file.'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    function openAuthModal() { document.getElementById('authErrorMsg').textContent = ''; openModal('authModal'); }
+    document.getElementById('closeAuthModalBtn').addEventListener('click', () => closeModal('authModal'));
+    document.getElementById('tabSignIn').addEventListener('click', () => {
+      appState.authMode = 'signin';
+      document.getElementById('tabSignIn').classList.add('active'); document.getElementById('tabSignUp').classList.remove('active');
+      document.getElementById('authSubmitBtn').textContent = 'Sign In'; document.getElementById('authErrorMsg').textContent = '';
+    });
+    document.getElementById('tabSignUp').addEventListener('click', () => {
+      appState.authMode = 'signup';
+      document.getElementById('tabSignUp').classList.add('active'); document.getElementById('tabSignIn').classList.remove('active');
+      document.getElementById('authSubmitBtn').textContent = 'Create Account'; document.getElementById('authErrorMsg').textContent = '';
+    });
+
+    document.getElementById('authSubmitBtn').addEventListener('click', async () => {
+      const email = document.getElementById('authEmailInput').value.trim();
+      const pass = document.getElementById('authPassInput').value;
+      const errEl = document.getElementById('authErrorMsg'); errEl.textContent = '';
+      if (!email || pass.length < 8) { errEl.textContent = 'Use a valid email and a strong password (at least 8 characters).'; return; }
+      if (!fbAuth || !fbApi) { errEl.textContent = 'Firebase is offline or not configured.'; return; }
+      const btn = document.getElementById('authSubmitBtn'); btn.disabled = true;
+      try {
+        if (appState.authMode === 'signup') { await fbApi.createUserWithEmailAndPassword(fbAuth, email, pass); showToast('Account created & Cloud Sync enabled!'); }
+        else { await fbApi.signInWithEmailAndPassword(fbAuth, email, pass); showToast('Signed in! Syncing your data...'); }
+      } catch (err) {
+        const code = err?.code || '';
+        if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) errEl.textContent = 'Incorrect email or password.';
+        else if (code.includes('email-already-in-use')) errEl.textContent = 'Email already exists — switch to Sign In.';
+        else if (code.includes('operation-not-allowed')) errEl.textContent = 'New sign-ups are locked (use Sign In).';
+        else errEl.textContent = 'Authentication failed. Check credentials and network.';
+      } finally { btn.disabled = false; }
+    });
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); deferredInstallPrompt = e;
+      document.getElementById('pwaInstallRow').style.display = 'flex';
+    });
+    document.getElementById('pwaInstallBtn').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null; document.getElementById('pwaInstallRow').style.display = 'none';
+    });
+
+    if (!isCapacitorNative && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+
+    // =========================================================================
+    // 17. UNSKIPPABLE CINEMATIC INTRO ENGINE (5.2 SECONDS)
+    // =========================================================================
+    let introLocked = false, emberRaf = null;
+    function pickNonRepeatingQuoteIndex() {
+      const last = Number(safeStorage.get(LAST_QUOTE_KEY));
+      const candidates = [0, 1, 2].filter((i) => i !== last);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      safeStorage.set(LAST_QUOTE_KEY, String(chosen));
+      return chosen;
+    }
+
+    function startEmbersCanvas() {
+      const canvas = document.getElementById('emberCanvas'), ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight;
+      const particles = Array.from({ length: 46 }, () => ({
+        x: Math.random() * w, y: Math.random() * h, r: 1.1 + Math.random() * 2.6,
+        vy: 0.35 + Math.random() * 0.95, vx: (Math.random() - 0.5) * 0.45, alpha: 0.22 + Math.random() * 0.65
+      }));
+      function frame() {
+        if (!introLocked) return;
+        ctx.clearRect(0, 0, w, h);
+        for (const p of particles) {
+          p.y -= p.vy; p.x += p.vx;
+          if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(246, 210, 117, ${p.alpha})`;
+          ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(246, 185, 65, 0.85)'; ctx.fill();
+        }
+        emberRaf = requestAnimationFrame(frame);
+      }
+      frame();
+    }
+
+    function playUnskippableIntro() {
+      const overlay = document.getElementById('introOverlay');
+      const linesWrap = document.getElementById('introQuoteLines');
+      const bar = document.getElementById('introProgressBar');
+      const q = INTRO_QUOTES[pickNonRepeatingQuoteIndex()];
+      introLocked = true; overlay.classList.remove('hidden');
+      linesWrap.innerHTML = q.lines.map((line, idx) =>
+        `<div class="${line.type === 'en' ? 'intro-line-en' : 'intro-line-hi'}" style="animation-delay:${(0.45 + idx * 0.72).toFixed(2)}s;">${line.text}</div>`
+      ).join('');
+      bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth;
+      bar.style.transition = 'width 5.2s linear'; bar.style.width = '100%';
+      startEmbersCanvas();
+      setTimeout(() => { introLocked = false; if (emberRaf) cancelAnimationFrame(emberRaf); overlay.classList.add('hidden'); }, 5250);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (introLocked && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    // =========================================================================
+    // 18. BOOTSTRAP APP
+    // =========================================================================
+    document.getElementById('deviceModeSub').textContent = isCapacitorNative
+      ? 'Android Native App • Hardened & Synced'
+      : 'Web & Desktop App • Strict Discipline';
+
+    initNativeAlarmChannels().then(() => syncNativeSleepWakeAlarms());
+    updateDriveStatusUI();
+    renderCurrentView(false);
+    if (appState.activeSession) startTimerLoop();
+    setInterval(checkSleepWakeClockTick, 1000);
+    checkSleepWakeClockTick();
+    initFirebaseSync();
+    playUnskippableIntro();
+  </script>
+</body>
+</html>
